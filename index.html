@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2305050a'/%3E%3Cpath d='M16 74 L33 25 L57 42 L82 16 L69 76 L58 76 L67 38 L52 52 L61 63 L55 71 L43 57 L28 74 Z M10 61 L23 61 L20 69 L8 69 Z' fill='%235852b5'/%3E%3C/svg%3E" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.150.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.150.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script src="https://unpkg.com/globe.gl"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #05060b;
+      --glass-bg: rgba(16, 18, 30, 0.44);
+      --glass-bg-strong: rgba(18, 20, 34, 0.72);
+      --glass-bg-hover: rgba(28, 32, 52, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-border-light: rgba(255, 255, 255, 0.22);
+      --glass-border-accent: rgba(129, 140, 248, 0.45);
+      --accent: #6366f1;
+      --accent-light: #a5b4fc;
+      --japan-accent: #38bdf8;
+      --text: #f4f6fb;
+      --text-sub: rgba(203, 213, 225, 0.64);
+      --danger: #fb7185;
+      --success: #34d399;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-display: "Space Grotesk", "Inter", sans-serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      padding: 18px 24px 80px;
+      overflow-x: hidden;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient fluid orbs */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.42;
+      animation: floatOrb 22s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(79, 70, 229, 0.65), transparent 70%);
+      top: -120px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.42), transparent 70%);
+      bottom: -140px;
+      right: -60px;
+      animation-duration: 26s;
+      animation-delay: -6s;
+    }
+
+    .orb-3 {
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.32), transparent 70%);
+      top: 40%;
+      left: 42%;
+      animation-duration: 30s;
+      animation-delay: -12s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(60px, -40px) scale(1.08); }
+      100% { transform: translate(-45px, 50px) scale(0.95); }
+    }
+
+    /* Glass surfaces */
+    .glass {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(16, 18, 30, 0.38) 100%);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      border-top-color: var(--glass-border-light);
+      border-left-color: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 18px 40px -14px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Compact single-row header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      border-radius: 16px;
+      padding: 8px 16px;
+      gap: 14px;
+      position: relative;
+      z-index: 60;
+      min-height: 58px;
+    }
+
+    @media (max-width: 1120px) {
+      header {
+        flex-wrap: wrap;
+      }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nova-logo-wrap {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(10, 12, 22, 0.75);
+      border: 1px solid var(--glass-border-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .nova-logo-svg { width: 20px; height: 20px; }
+
+    .brand h1 {
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+    }
+
+    .brand span {
+      color: var(--accent-light);
+      font-weight: 500;
+    }
+
+    .search-form {
+      display: flex;
+      align-items: center;
+      background: rgba(7, 9, 16, 0.55);
+      border: 1px solid var(--glass-border);
+      border-top-color: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 3px 5px 3px 13px;
+      max-width: 340px;
+      min-width: 180px;
+      flex: 1 1 auto;
+      transition: all 0.25s var(--ease);
+    }
+
+    .search-form:focus-within {
+      border-color: var(--glass-border-accent);
+      background: rgba(10, 12, 24, 0.75);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+    }
+
+    .search-icon {
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      margin-right: 8px;
+      user-select: none;
+    }
+
+    .search-form input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      outline: none;
+      padding: 5px 0;
+    }
+
+    .search-form input::placeholder { color: var(--text-sub); }
+
+    .search-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      font-family: var(--font-display);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      flex-shrink: 0;
+    }
+
+    .search-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent-light);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nova-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      border-top-color: rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      font-family: var(--font-display);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      white-space: nowrap;
+    }
+
+    .nova-pill:hover {
+      background: rgba(255, 255, 255, 0.11);
+      transform: translateY(-1px);
+    }
+
+    .nova-pill .status-led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-sub);
+    }
+
+    .nova-pill.online .status-led {
+      background: var(--accent-light);
+      box-shadow: 0 0 8px var(--accent-light);
+    }
+
+    .nova-pill.running {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .nova-pill.running .status-led {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .clocks-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tissot-3d-box {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(35, 42, 72, 0.8), rgba(7, 8, 16, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: grab;
+    }
+
+    .tissot-3d-box:active { cursor: grabbing; }
+
+    .jst-box {
+      text-align: right;
+      padding-right: 10px;
+      border-right: 1px solid var(--glass-border);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .jst-time {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--japan-accent);
+    }
+
+    .jst-label {
+      font-family: var(--font-display);
+      font-size: 0.58rem;
+      color: var(--text-sub);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .meta-block {
+      text-align: right;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .clock {
+      font-family: var(--font-mono);
+      font-size: 1.02rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date-weather {
+      font-size: 0.66rem;
+      color: var(--text-sub);
+    }
+
+    .date-weather strong {
+      color: var(--accent-light);
+      font-weight: 600;
+    }
+
+    .app-launcher-wrap { position: relative; flex-shrink: 0; }
+
+    .launcher-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+
+    .launcher-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Minimal text-only app launcher popover */
+    .launcher-popover {
+      position: absolute;
+      top: 44px;
+      right: 0;
+      width: 248px;
+      background: rgba(10, 12, 22, 0.94);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border-light);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      z-index: 9999;
+    }
+
+    .launcher-popover.open { display: grid; }
+
+    .app-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: rgba(244, 246, 251, 0.86);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+      transition: all 0.18s var(--ease);
+    }
+
+    .app-tile::after {
+      content: "↗";
+      font-size: 0.68rem;
+      color: var(--text-sub);
+      opacity: 0;
+      transform: translate(-2px, 2px);
+      transition: all 0.18s var(--ease);
+    }
+
+    .app-tile:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--glass-border);
+      color: var(--text);
+    }
+
+    .app-tile:hover::after {
+      opacity: 1;
+      transform: translate(0, 0);
+      color: var(--accent-light);
+    }
+
+    /* Ticker / Layout toolbar */
+    .ticker-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-radius: 16px;
+      padding: 8px 18px;
+      font-size: 0.76rem;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: relative;
+      z-index: 40;
+    }
+
+    .ticker-items {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .ticker-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-sub);
+    }
+
+    .ticker-chip strong {
+      font-family: var(--font-display);
+      color: var(--text);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .ticker-chip .val {
+      font-family: var(--font-mono);
+      color: var(--accent-light);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tminus-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 0.72rem;
+    }
+
+    .tminus-label {
+      font-family: var(--font-display);
+      color: var(--japan-accent);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .tminus-val {
+      font-family: var(--font-mono);
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tminus-edit-btn {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-size: 0.72rem;
+    }
+
+    .tminus-edit-btn:hover { color: var(--text); }
+
+    .layout-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Freeform widget canvas */
+    .workspace-canvas {
+      position: relative;
+      width: 100%;
+      min-height: 980px;
+    }
+
+    .widget-card {
+      position: absolute;
+      border-radius: 22px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .widget-card:hover {
+      border-top-color: rgba(255, 255, 255, 0.3);
+      box-shadow:
+        0 24px 50px -16px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    body.layout-editing .widget-card {
+      border-color: rgba(129, 140, 248, 0.45);
+      box-shadow:
+        0 20px 44px -12px rgba(0, 0, 0, 0.8),
+        inset 0 0 0 1px rgba(129, 140, 248, 0.18);
+    }
+
+    .widget-card.dragging {
+      transform: scale(1.015);
+      box-shadow:
+        0 34px 70px -14px rgba(0, 0, 0, 0.92),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      transition: none;
+      cursor: grabbing !important;
+      z-index: 900 !important;
+    }
+
+    .drag-handle {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-display);
+      color: var(--accent-light);
+      font-size: 0.69rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      cursor: grab;
+      user-select: none;
+    }
+
+    .drag-handle:active { cursor: grabbing; }
+
+    body.layout-editing .drag-handle { display: inline-flex; }
+    body.layout-editing .card-header { cursor: grab; }
+
+    body.layout-editing .workspace-canvas {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border-radius: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      user-select: none;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: rgba(244, 246, 251, 0.88);
+      font-weight: 700;
+    }
+
+    .region-tabs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .region-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      color: var(--text-sub);
+      font-family: var(--font-display);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+    }
+
+    .region-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .region-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-light);
+      color: #fff;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--text-sub);
+    }
+
+    .action-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      font-family: var(--font-display);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .action-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-light);
+      color: #fff;
+    }
+
+    .action-btn.speaking {
+      background: rgba(52, 211, 153, 0.2);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+
+    /* IR Workspace */
+    .ir-workspace {
+      display: grid;
+      grid-template-columns: 1.24fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+      min-height: 440px;
+    }
+
+    @media (max-width: 780px) {
+      .ir-workspace { grid-template-columns: 1fr; }
+    }
+
+    .globe-box {
+      position: relative;
+      background: radial-gradient(circle at center, rgba(22, 26, 48, 0.65) 0%, rgba(5, 6, 12, 0.85) 100%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      overflow: hidden;
+      min-height: 430px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #globe-container { width: 100%; height: 100%; cursor: grab; }
+    #globe-container:active { cursor: grabbing; }
+
+    .globe-overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(6, 8, 16, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 2px;
+      pointer-events: auto;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      font-family: var(--font-display);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .solar-badge {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-sub);
+      background: rgba(6, 8, 16, 0.72);
+      backdrop-filter: blur(12px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .globe-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-size: 0.69rem;
+      color: var(--text-sub);
+      background: rgba(6, 8, 16, 0.72);
+      backdrop-filter: blur(12px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      pointer-events: none;
+    }
+
+    .ir-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .ir-feed::-webkit-scrollbar { width: 4px; }
+    .ir-feed::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 4px; }
+
+    .news-item {
+      display: block;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      transition: all 0.2s var(--ease);
+    }
+
+    .news-item:hover, .news-item.speaking-now {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .news-item.speaking-now { box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.55); }
+
+    .news-item.japan-focus {
+      border-left: 3px solid var(--japan-accent);
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    .news-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.69rem;
+      color: var(--accent-light);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .news-item.japan-focus .news-meta { color: var(--japan-accent); }
+
+    .news-idx {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      margin-right: 5px;
+    }
+
+    .news-title {
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* Quick Access */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    .quick-item-wrap {
+      position: relative;
+      border-radius: 14px;
+      transition: transform 0.2s var(--ease);
+    }
+
+    .quick-item-wrap.drag-over {
+      outline: 2px dashed var(--accent-light);
+      outline-offset: 2px;
+    }
+
+    .quick-link {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      border-top-color: rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 13px 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      text-align: center;
+      transition: all 0.2s var(--ease);
+      min-height: 52px;
+      word-break: break-word;
+    }
+
+    .quick-link:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.26);
+      transform: translateY(-2px);
+    }
+
+    .quick-editing .quick-link {
+      cursor: grab;
+      border-style: dashed;
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+
+    .quick-delete-btn {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(244, 63, 94, 0.9);
+      color: #fff;
+      font-size: 0.72rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+      z-index: 5;
+    }
+
+    .quick-add-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border-radius: 14px;
+      border: 1px dashed rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--accent-light);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 52px;
+      transition: all 0.2s var(--ease);
+    }
+
+    .quick-add-tile:hover {
+      background: rgba(99, 102, 241, 0.16);
+      border-color: var(--accent-light);
+    }
+
+    .quick-editor-form {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 4px;
+      padding: 11px;
+      border-radius: 14px;
+      background: rgba(6, 8, 16, 0.6);
+      border: 1px solid var(--glass-border-accent);
+    }
+
+    .quick-editor-form input {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      outline: none;
+    }
+
+    .quick-editor-form input:focus { border-color: var(--accent-light); }
+
+    .quick-editor-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    /* Tasks / Scratchpad */
+    .task-input-row { display: flex; gap: 8px; }
+
+    .task-input-row input {
+      flex: 1;
+      background: rgba(6, 8, 16, 0.55);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .task-input-row input:focus { border-color: var(--accent-light); }
+
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-display);
+      border: none;
+      border-radius: 12px;
+      padding: 8px 15px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+
+    .btn-add:hover { background: var(--accent-light); color: #090b14; }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 118px;
+      overflow-y: auto;
+    }
+
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      padding: 7px 11px;
+      font-size: 0.81rem;
+    }
+
+    .task-item.done span { text-decoration: line-through; color: var(--text-sub); }
+
+    .task-actions { display: flex; gap: 8px; }
+    .task-actions button { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 0.82rem; }
+    .task-actions button:hover { color: var(--text); }
+
+    .pad-actions { display: flex; align-items: center; gap: 6px; }
+
+    .keep-btn {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: var(--japan-accent);
+      font-family: var(--font-display);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+
+    .keep-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+
+    .scratchpad {
+      width: 100%;
+      min-height: 82px;
+      resize: vertical;
+      background: rgba(6, 8, 16, 0.55);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      line-height: 1.48;
+      outline: none;
+    }
+
+    .scratchpad:focus { border-color: var(--accent-light); }
+
+    /* KIO Widget */
+    .kio-w-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .kio-w-stat {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .kio-w-stat-label {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+    }
+
+    .kio-w-stat-val {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .kio-w-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 168px;
+      overflow-y: auto;
+    }
+
+    .kio-w-item {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      border-left: 3px solid var(--accent);
+      border-radius: 11px;
+      padding: 7px 10px;
+      transition: all 0.18s var(--ease);
+    }
+
+    .kio-w-item:hover {
+      background: rgba(255, 255, 255, 0.09);
+      transform: translateY(-1px);
+    }
+
+    .kio-w-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--accent-light);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .kio-w-item-title { font-size: 0.78rem; line-height: 1.32; font-weight: 500; }
+    .kio-w-empty { font-size: 0.75rem; color: var(--text-sub); text-align: center; padding: 10px 0; }
+
+    /* Personal Assets */
+    .asset-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .asset-grid { grid-template-columns: 1fr; }
+    }
+
+    .holo-stage {
+      position: relative;
+      min-height: 255px;
+      border-radius: 16px;
+      background:
+        linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        radial-gradient(circle at 50% 55%, rgba(56, 189, 248, 0.12), rgba(6, 8, 16, 0.78) 72%);
+      background-size: 26px 26px, 26px 26px, 100% 100%;
+      border: 1px solid var(--glass-border);
+      overflow: hidden;
+      cursor: grab;
+    }
+
+    .holo-stage:active { cursor: grabbing; }
+
+    .holo-stage-tag {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-family: var(--font-display);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--japan-accent);
+      background: rgba(6, 8, 16, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      padding: 3px 10px;
+      pointer-events: none;
+    }
+
+    .holo-stage-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-size: 0.68rem;
+      color: var(--text-sub);
+      background: rgba(6, 8, 16, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      pointer-events: none;
+    }
+
+    .telemetry-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 15px;
+    }
+
+    .telemetry-heading { font-family: var(--font-display); font-size: 0.92rem; font-weight: 700; }
+    .telemetry-sub { font-size: 0.72rem; color: var(--japan-accent); margin-top: 2px; }
+
+    .telemetry-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .telemetry-cell {
+      background: rgba(6, 8, 16, 0.45);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .telemetry-cell span {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.63rem;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .telemetry-cell strong {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .telemetry-note {
+      font-size: 0.73rem;
+      color: var(--text-sub);
+      line-height: 1.45;
+      background: rgba(6, 8, 16, 0.45);
+      border-left: 2px solid var(--accent-light);
+      padding: 8px 11px;
+      border-radius: 0 10px 10px 0;
+    }
+
+    .globe-tooltip {
+      background: rgba(10, 12, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      max-width: 265px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .globe-tooltip .tt-loc { font-family: var(--font-display); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .globe-tooltip .tt-title { font-size: 0.8rem; line-height: 1.35; margin-bottom: 4px; }
+    .globe-tooltip .tt-cta { font-size: 0.68rem; color: var(--text-sub); }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="container">
+    <header class="glass">
+      <div class="brand">
+        <div class="nova-logo-wrap" title="NOVA System Emblem">
+          <svg class="nova-logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 76 L34 22 L59 40 L86 12 L72 78 L60 78 L70 36 L53 51 L63 63 L56 72 L43 57 L28 76 Z M9 62 L23 62 L20 71 L7 71 Z" fill="#818cf8"/>
+          </svg>
+        </div>
+        <h1>NOVA <span>COMMAND CENTER</span></h1>
+      </div>
+
+      <form class="search-form" action="https://www.google.com/search" method="GET" target="_blank">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="global-search" name="q" placeholder="Search Google..." autocomplete="off" autofocus />
+        <button type="submit" class="search-btn">Search</button>
+      </form>
+
+      <div class="header-right">
+        <button class="nova-pill" id="nova-pill-btn" onclick="toggleNova()" title="Toggle wake_nova.py via Bridge">
+          <span class="status-led"></span>
+          <span id="nova-pill-label">Nova: Checking...</span>
+        </button>
+
+        <div class="clocks-wrap">
+          <div class="tissot-3d-box" id="tissot-3d-container" title="Tissot Seastar 1000 Powermatic 80"></div>
+
+          <div class="jst-box">
+            <div class="jst-time" id="jst-clock">--:--</div>
+            <div class="jst-label">Tokyo JST</div>
+          </div>
+
+          <div class="meta-block">
+            <div class="clock" id="clock">--:--:--</div>
+            <div class="date-weather">
+              <span id="date-str">Loading...</span> &nbsp;|&nbsp;
+              <strong id="weather-str">Des Moines: --°C</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-launcher-wrap" id="launcher-wrap">
+          <button class="launcher-btn" id="launcher-btn" onclick="toggleLauncher(event)" title="Google Apps">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>
+              <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+              <circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>
+            </svg>
+          </button>
+
+          <div class="launcher-popover" id="launcher-popover">
+            <a class="app-tile" href="https://www.google.com/" target="_blank">Search</a>
+            <a class="app-tile" href="https://maps.google.com/" target="_blank">Maps</a>
+            <a class="app-tile" href="https://www.youtube.com/" target="_blank">YouTube</a>
+            <a class="app-tile" href="https://mail.google.com/" target="_blank">Gmail</a>
+            <a class="app-tile" href="https://drive.google.com/" target="_blank">Drive</a>
+            <a class="app-tile" href="https://calendar.google.com/" target="_blank">Calendar</a>
+            <a class="app-tile" href="https://docs.google.com/" target="_blank">Docs</a>
+            <a class="app-tile" href="https://sheets.google.com/" target="_blank">Sheets</a>
+            <a class="app-tile" href="https://meet.google.com/" target="_blank">Meet</a>
+            <a class="app-tile" href="https://translate.google.com/" target="_blank">Translate</a>
+            <a class="app-tile" href="https://photos.google.com/" target="_blank">Photos</a>
+            <a class="app-tile" href="https://keep.google.com/" target="_blank">Keep</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="ticker-bar glass">
+      <div class="ticker-items">
+        <div class="ticker-chip"><strong>USD/JPY</strong> <span class="val" id="fx-usdjpy">--.--</span></div>
+        <div class="ticker-chip"><strong>EUR/USD</strong> <span class="val" id="fx-eurusd">--.----</span></div>
+        <div class="ticker-chip"><strong>GBP/USD</strong> <span class="val" id="fx-gbpusd">--.----</span></div>
+        <div class="ticker-chip"><strong>BTC/USD</strong> <span class="val" id="fx-btc">$--</span></div>
+        <div class="tminus-box">
+          <span class="tminus-label" id="tminus-label">TARGET</span>
+          <span class="tminus-val" id="tminus-val">T-00D 00H</span>
+          <button class="tminus-edit-btn" onclick="editTargetDate()" title="Edit countdown">✎</button>
+        </div>
+      </div>
+
+      <div class="layout-controls">
+        <button class="action-btn" id="layout-edit-btn" onclick="toggleLayoutEdit()">Edit Layout</button>
+        <button class="action-btn" id="layout-reset-btn" onclick="resetWidgetLayout()" style="display:none;">Reset Layout</button>
+      </div>
+    </div>
+
+    <div class="workspace-canvas" id="workspace-canvas">
+      <section class="widget-card glass" data-widget-id="ir-monitor">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Global IR Intelligence</div>
+          </div>
+
+          <div class="region-tabs" id="region-tabs">
+            <button class="region-btn active" onclick="setRegion('ALL', this)">ALL</button>
+            <button class="region-btn" onclick="setRegion('INDO-PACIFIC', this)">INDO-PACIFIC</button>
+            <button class="region-btn" onclick="setRegion('EUROPE', this)">EUROPE</button>
+            <button class="region-btn" onclick="setRegion('MIDDLE EAST', this)">MIDDLE EAST</button>
+            <button class="region-btn" onclick="setRegion('AMERICAS', this)">AMERICAS</button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:7px;">
+            <span class="badge" id="ir-status">Initializing...</span>
+            <button class="action-btn" id="briefing-btn" onclick="toggleBriefing()">▶ Briefing</button>
+            <button class="action-btn" onclick="refreshAll()">Refresh</button>
+          </div>
+        </div>
+
+        <div class="ir-workspace">
+          <div class="globe-box">
+            <div id="globe-container"></div>
+            <div class="globe-overlay-top">
+              <div class="mode-switch">
+                <button class="mode-btn active" id="btn-optical" onclick="setGlobeMode('OPTICAL')">OPTICAL</button>
+                <button class="mode-btn" id="btn-holo" onclick="setGlobeMode('HOLO')">HOLO-GRID</button>
+              </div>
+              <div class="solar-badge" id="solar-status">SOLAR LIVE</div>
+            </div>
+            <div class="globe-hint">Drag to rotate • Click pin to open article</div>
+          </div>
+
+          <div class="ir-feed" id="ir-feed"></div>
+        </div>
+      </section>
+
+      <section class="widget-card glass" data-widget-id="quick-access">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Quick Access</div>
+          </div>
+          <button class="action-btn" id="quick-edit-btn" onclick="toggleQuickEdit()">Edit</button>
+        </div>
+        <div class="quick-grid" id="quick-grid"></div>
+        <div class="quick-editor-form" id="quick-editor-form" style="display:none;">
+          <input type="text" id="qe-title" placeholder="Label (e.g. YouTube)" />
+          <input type="text" id="qe-url" placeholder="URL (e.g. https://www.youtube.com)" />
+          <div class="quick-editor-actions">
+            <button class="action-btn" type="button" onclick="cancelQuickEditor()">Cancel</button>
+            <button class="action-btn active" type="button" onclick="saveQuickEditor()">Save</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="widget-card glass" data-widget-id="tasks">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Mission Tasks</div>
+          </div>
+        </div>
+        <div class="task-input-row">
+          <input type="text" id="task-input" placeholder="Add a task and press Enter..." onkeydown="if(event.key==='Enter') addTask()" />
+          <button class="btn-add" onclick="addTask()">Add</button>
+        </div>
+        <ul class="task-list" id="task-list"></ul>
+      </section>
+
+      <section class="widget-card glass" data-widget-id="scratchpad">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Quick Scratchpad</div>
+          </div>
+          <div class="pad-actions">
+            <span class="badge" id="pad-status">Saved</span>
+            <button class="keep-btn" onclick="sendToKeep()" title="Send to Google Keep">Save to Keep ↗</button>
+          </div>
+        </div>
+        <textarea class="scratchpad" id="scratchpad" placeholder="Jot down quick notes, call memos, or IR thoughts..."></textarea>
+      </section>
+
+      <section class="widget-card glass" data-widget-id="kio-widget" id="kio-nova-widget">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">KIO Live Brief</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="action-btn" id="kio-w-refresh" type="button" onclick="loadKioWidget()">Sync</button>
+            <a class="action-btn" href="https://keizayn0213-beep.github.io/KIO-Web/" target="_blank" rel="noopener">Open KIO ↗</a>
+          </div>
+        </div>
+        <div class="kio-w-stats">
+          <div class="kio-w-stat">
+            <span class="kio-w-stat-label">TOTAL</span>
+            <span class="kio-w-stat-val" id="kio-w-total">-</span>
+          </div>
+          <div class="kio-w-stat">
+            <span class="kio-w-stat-label">ACTIVE</span>
+            <span class="kio-w-stat-val" id="kio-w-active" style="color:#a5b4fc;">-</span>
+          </div>
+          <div class="kio-w-stat">
+            <span class="kio-w-stat-label">CLASSIFIED</span>
+            <span class="kio-w-stat-val" id="kio-w-classified" style="color:#fca5a5;">-</span>
+          </div>
+        </div>
+        <div class="kio-w-list" id="kio-w-list">
+          <div class="kio-w-empty">Loading KIO feed...</div>
+        </div>
+      </section>
+
+      <section class="widget-card glass" data-widget-id="personal-assets">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Personal Assets</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:7px;">
+            <span class="badge" id="impala-3d-status">HOLOGRAM READY</span>
+            <button class="action-btn active" id="btn-impala-holo" onclick="setImpalaRenderMode('HOLO')">HOLOGRAM</button>
+            <button class="action-btn" id="btn-impala-wire" onclick="setImpalaRenderMode('WIRE')">WIREFRAME</button>
+          </div>
+        </div>
+
+        <div class="asset-grid">
+          <div class="holo-stage" id="impala-3d-container">
+            <div class="holo-stage-tag">2014 CHEVROLET IMPALA V6</div>
+            <div class="holo-stage-hint">Drag to orbit • Scroll to zoom</div>
+          </div>
+
+          <div class="telemetry-panel">
+            <div>
+              <div class="telemetry-heading">2014 Chevrolet Impala LT V6</div>
+              <div class="telemetry-sub">Des Moines Fleet • Tissot Seastar 1000 Sync</div>
+
+              <div class="telemetry-list">
+                <div class="telemetry-cell">
+                  <span>Total Odometer</span>
+                  <strong>230,000+ mi</strong>
+                </div>
+                <div class="telemetry-cell">
+                  <span>Engine #2 Mileage</span>
+                  <strong>~80,000 mi</strong>
+                </div>
+                <div class="telemetry-cell">
+                  <span>Powertrain</span>
+                  <strong>3.6L V6</strong>
+                </div>
+                <div class="telemetry-cell">
+                  <span>Timepiece</span>
+                  <strong>Tissot Seastar 1000</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="telemetry-note">
+              <strong>Note:</strong> Minor chip near front upper grille emblem. Tissot Seastar 1000 Powermatic 80 3D hands synced to local system clock in header.
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /* ========= Freeform Widget Layout ========= */
+    const LAYOUT_STORAGE_KEY = "nova_widget_layout_v1";
+    let isLayoutEditing = false;
+    let highestZ = 10;
+
+    function getDefaultLayout(containerWidth) {
+      const gap = 16;
+      const isNarrow = containerWidth < 1000;
+      if (isNarrow) {
+        let y = 0;
+        const w = containerWidth;
+        const hMap = {
+          "ir-monitor": 620,
+          "quick-access": 220,
+          "tasks": 230,
+          "scratchpad": 190,
+          "kio-widget": 300,
+          "personal-assets": 460
+        };
+        const layout = {};
+        Object.entries(hMap).forEach(([id, h]) => {
+          layout[id] = { x: 0, y, w, z: 1 };
+          y += h + gap;
+        });
+        return layout;
+      }
+
+      const leftW = Math.round((containerWidth - gap) * 0.62);
+      const rightW = containerWidth - leftW - gap;
+      const rightX = leftW + gap;
+
+      return {
+        "ir-monitor":      { x: 0,      y: 0,   w: leftW,  z: 1 },
+        "quick-access":    { x: rightX, y: 0,   w: rightW, z: 2 },
+        "tasks":           { x: rightX, y: 214, w: rightW, z: 3 },
+        "scratchpad":      { x: rightX, y: 458, w: rightW, z: 4 },
+        "kio-widget":      { x: rightX, y: 658, w: rightW, z: 5 },
+        "personal-assets": { x: 0,      y: 556, w: leftW,  z: 6 }
+      };
+    }
+
+    function updateCanvasHeight() {
+      const canvas = document.getElementById("workspace-canvas");
+      const cards = canvas.querySelectorAll(".widget-card");
+      let maxBottom = 600;
+      cards.forEach(card => {
+        const bottom = card.offsetTop + card.offsetHeight + 48;
+        if (bottom > maxBottom) maxBottom = bottom;
+      });
+      canvas.style.minHeight = `${maxBottom}px`;
+    }
+
+    function applyWidgetLayout(useDefault = false) {
+      const canvas = document.getElementById("workspace-canvas");
+      const cw = canvas.clientWidth || 1360;
+      const defaults = getDefaultLayout(cw);
+      let saved = {};
+      if (!useDefault) {
+        try { saved = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) || "{}"); } catch (e) {}
+      }
+
+      canvas.querySelectorAll(".widget-card").forEach(card => {
+        const id = card.dataset.widgetId;
+        const pos = saved[id] || defaults[id];
+        if (!pos) return;
+        const safeW = Math.min(pos.w || defaults[id].w, cw);
+        const safeX = Math.max(0, Math.min(pos.x, Math.max(0, cw - safeW)));
+        const safeY = Math.max(0, pos.y);
+        card.style.width = `${safeW}px`;
+        card.style.left = `${safeX}px`;
+        card.style.top = `${safeY}px`;
+        card.style.zIndex = pos.z || 1;
+        if ((pos.z || 1) > highestZ) highestZ = pos.z;
+      });
+
+      requestAnimationFrame(() => {
+        updateCanvasHeight();
+        window.dispatchEvent(new Event("resize"));
+      });
+    }
+
+    function saveWidgetLayout() {
+      const canvas = document.getElementById("workspace-canvas");
+      const data = {};
+      canvas.querySelectorAll(".widget-card").forEach(card => {
+        const id = card.dataset.widgetId;
+        data[id] = {
+          x: parseInt(card.style.left, 10) || 0,
+          y: parseInt(card.style.top, 10) || 0,
+          w: parseInt(card.style.width, 10) || card.offsetWidth,
+          z: parseInt(card.style.zIndex, 10) || 1
+        };
+      });
+      localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(data));
+      updateCanvasHeight();
+    }
+
+    function toggleLayoutEdit() {
+      isLayoutEditing = !isLayoutEditing;
+      document.body.classList.toggle("layout-editing", isLayoutEditing);
+      const btn = document.getElementById("layout-edit-btn");
+      const resetBtn = document.getElementById("layout-reset-btn");
+      btn.textContent = isLayoutEditing ? "Done" : "Edit Layout";
+      btn.classList.toggle("active", isLayoutEditing);
+      resetBtn.style.display = isLayoutEditing ? "inline-flex" : "none";
+    }
+
+    function resetWidgetLayout() {
+      localStorage.removeItem(LAYOUT_STORAGE_KEY);
+      applyWidgetLayout(true);
+    }
+
+    function initWidgetDragging() {
+      const canvas = document.getElementById("workspace-canvas");
+      let activeCard = null;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      canvas.querySelectorAll(".widget-card").forEach(card => {
+        const header = card.querySelector(".card-header");
+        if (!header) return;
+
+        header.addEventListener("pointerdown", (e) => {
+          if (!isLayoutEditing) return;
+          if (e.target.closest("button, a, input, textarea, select")) return;
+
+          e.preventDefault();
+          activeCard = card;
+          highestZ += 1;
+          card.style.zIndex = highestZ;
+          card.classList.add("dragging");
+
+          startX = e.clientX;
+          startY = e.clientY;
+          origLeft = parseInt(card.style.left, 10) || 0;
+          origTop = parseInt(card.style.top, 10) || 0;
+
+          header.setPointerCapture(e.pointerId);
+        });
+
+        header.addEventListener("pointermove", (e) => {
+          if (!activeCard || activeCard !== card) return;
+          const cw = canvas.clientWidth;
+          const cardW = card.offsetWidth;
+          const nextX = Math.max(0, Math.min(origLeft + (e.clientX - startX), Math.max(0, cw - cardW)));
+          const nextY = Math.max(0, origTop + (e.clientY - startY));
+          card.style.left = `${nextX}px`;
+          card.style.top = `${nextY}px`;
+        });
+
+        header.addEventListener("pointerup", () => {
+          if (!activeCard || activeCard !== card) return;
+          const snap = 16;
+          const snappedX = Math.round((parseInt(card.style.left, 10) || 0) / snap) * snap;
+          const snappedY = Math.round((parseInt(card.style.top, 10) || 0) / snap) * snap;
+          const cw = canvas.clientWidth;
+          const safeX = Math.max(0, Math.min(snappedX, Math.max(0, cw - card.offsetWidth)));
+          card.style.left = `${safeX}px`;
+          card.style.top = `${Math.max(0, snappedY)}px`;
+          card.classList.remove("dragging");
+          activeCard = null;
+          saveWidgetLayout();
+        });
+      });
+    }
+
+    /* ========= Quick Access Inline Editing ========= */
+    const QUICK_STORAGE_KEY = "nova_quick_links_v1";
+    const DEFAULT_QUICK_LINKS = [
+      { id: "q1", title: "Gemini", url: "https://gemini.google.com/" },
+      { id: "q2", title: "Nova (Muse)", url: "https://muse.ai/" },
+      { id: "q3", title: "Gmail", url: "https://mail.google.com/" },
+      { id: "q4", title: "Calendar", url: "https://calendar.google.com/" },
+      { id: "q5", title: "Drive", url: "https://drive.google.com/" },
+      { id: "q6", title: "Gemini Notebook", url: "https://notebooklm.google.com/" }
+    ];
+
+    let quickLinks = (() => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(QUICK_STORAGE_KEY) || "null");
+        return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_QUICK_LINKS];
+      } catch (e) {
+        return [...DEFAULT_QUICK_LINKS];
+      }
+    })();
+
+    let isQuickEditing = false;
+    let editingQuickId = null;
+    let draggedQuickIdx = null;
+
+    function saveQuickLinks() {
+      localStorage.setItem(QUICK_STORAGE_KEY, JSON.stringify(quickLinks));
+      renderQuickLinks();
+      requestAnimationFrame(updateCanvasHeight);
+    }
+
+    function toggleQuickEdit() {
+      isQuickEditing = !isQuickEditing;
+      const btn = document.getElementById("quick-edit-btn");
+      btn.textContent = isQuickEditing ? "Done" : "Edit";
+      btn.classList.toggle("active", isQuickEditing);
+      if (!isQuickEditing) cancelQuickEditor();
+      renderQuickLinks();
+      requestAnimationFrame(updateCanvasHeight);
+    }
+
+    function openQuickEditor(id = null) {
+      editingQuickId = id;
+      const form = document.getElementById("quick-editor-form");
+      const titleInput = document.getElementById("qe-title");
+      const urlInput = document.getElementById("qe-url");
+
+      if (id) {
+        const target = quickLinks.find(item => item.id === id);
+        if (!target) return;
+        titleInput.value = target.title;
+        urlInput.value = target.url;
+      } else {
+        titleInput.value = "";
+        urlInput.value = "https://";
+      }
+
+      form.style.display = "flex";
+      titleInput.focus();
+      requestAnimationFrame(updateCanvasHeight);
+    }
+
+    function cancelQuickEditor() {
+      editingQuickId = null;
+      document.getElementById("quick-editor-form").style.display = "none";
+      requestAnimationFrame(updateCanvasHeight);
+    }
+
+    function saveQuickEditor() {
+      const title = document.getElementById("qe-title").value.trim();
+      let url = document.getElementById("qe-url").value.trim();
+      if (!title || !url) return;
+      if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+
+      if (editingQuickId) {
+        quickLinks = quickLinks.map(item =>
+          item.id === editingQuickId ? { ...item, title, url } : item
+        );
+      } else {
+        quickLinks.push({ id: `q_${Date.now()}`, title, url });
+      }
+      cancelQuickEditor();
+      saveQuickLinks();
+    }
+
+    function deleteQuickLink(id, e) {
+      e.stopPropagation();
+      e.preventDefault();
+      quickLinks = quickLinks.filter(item => item.id !== id);
+      if (editingQuickId === id) cancelQuickEditor();
+      saveQuickLinks();
+    }
+
+    function renderQuickLinks() {
+      const grid = document.getElementById("quick-grid");
+      grid.classList.toggle("quick-editing", isQuickEditing);
+
+      const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      let html = quickLinks.map((item, idx) => `
+        <div class="quick-item-wrap"
+             draggable="${isQuickEditing}"
+             data-q-idx="${idx}">
+          ${isQuickEditing ? `<button class="quick-delete-btn" type="button" onclick="deleteQuickLink('${item.id}', event)" title="Remove">×</button>` : ""}
+          <a class="quick-link"
+             href="${esc(item.url)}"
+             target="_blank"
+             rel="noopener"
+             ${isQuickEditing ? `onclick="event.preventDefault(); openQuickEditor('${item.id}');"` : ""}>
+            ${esc(item.title)}
+          </a>
+        </div>
+      `).join("");
+
+      if (isQuickEditing) {
+        html += `<button class="quick-add-tile" type="button" onclick="openQuickEditor(null)">+ Add</button>`;
+      }
+
+      grid.innerHTML = html;
+
+      if (isQuickEditing) {
+        grid.querySelectorAll(".quick-item-wrap").forEach(el => {
+          el.addEventListener("dragstart", () => { draggedQuickIdx = parseInt(el.dataset.qIdx, 10); });
+          el.addEventListener("dragover", (e) => { e.preventDefault(); el.classList.add("drag-over"); });
+          el.addEventListener("dragleave", () => { el.classList.remove("drag-over"); });
+          el.addEventListener("drop", (e) => {
+            e.preventDefault();
+            el.classList.remove("drag-over");
+            const targetIdx = parseInt(el.dataset.qIdx, 10);
+            if (draggedQuickIdx === null || draggedQuickIdx === targetIdx) return;
+            const moved = quickLinks.splice(draggedQuickIdx, 1)[0];
+            quickLinks.splice(targetIdx, 0, moved);
+            draggedQuickIdx = null;
+            saveQuickLinks();
+          });
+        });
+      }
+    }
+
+    /* ========= Core Functions ========= */
+    function toggleLauncher(e) {
+      e.stopPropagation();
+      document.getElementById("launcher-popover").classList.toggle("open");
+    }
+
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("launcher-wrap");
+      if (wrap && !wrap.contains(e.target)) {
+        document.getElementById("launcher-popover").classList.remove("open");
+      }
+    });
+
+    let targetConfig = JSON.parse(localStorage.getItem("nova_tminus") || "null") || {
+      label: "JAPAN TRIP",
+      date: "2026-12-12T09:00:00"
+    };
+
+    function updateCountdown() {
+      document.getElementById("tminus-label").textContent = targetConfig.label;
+      const diff = new Date(targetConfig.date) - new Date();
+      if (isNaN(diff)) {
+        document.getElementById("tminus-val").textContent = "SET DATE";
+        return;
+      }
+      const abs = Math.abs(diff);
+      const days = Math.floor(abs / 86400000);
+      const hours = Math.floor((abs % 86400000) / 3600000);
+      const sign = diff >= 0 ? "T-" : "T+";
+      document.getElementById("tminus-val").textContent = `${sign}${String(days).padStart(2, "0")}D ${String(hours).padStart(2, "0")}H`;
+    }
+
+    function editTargetDate() {
+      const newLabel = prompt("Mission Label (e.g. JAPAN TRIP, FINALS):", targetConfig.label);
+      if (!newLabel) return;
+      const newDate = prompt("Target Date & Time (YYYY-MM-DD or YYYY-MM-DDTHH:MM):", targetConfig.date.slice(0, 16));
+      if (!newDate) return;
+      const normalized = newDate.length === 10 ? `${newDate}T09:00:00` : newDate;
+      targetConfig = { label: newLabel.trim().toUpperCase(), date: normalized };
+      localStorage.setItem("nova_tminus", JSON.stringify(targetConfig));
+      updateCountdown();
+    }
+
+    setInterval(updateCountdown, 60000);
+    updateCountdown();
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString("en-US", { hour12: false });
+      document.getElementById("date-str").textContent = now.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric"
+      });
+      document.getElementById("jst-clock").textContent = now.toLocaleTimeString("en-US", {
+        timeZone: "Asia/Tokyo",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+
+      const utcHour = now.getUTCHours();
+      const dayZone = utcHour >= 6 && utcHour < 18 ? "AMERICAS DAY" : "INDO-PACIFIC DAY";
+      document.getElementById("solar-status").textContent = dayZone;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    async function loadWeather() {
+      try {
+        const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=41.5868&longitude=-93.6250&current=temperature_2m,weather_code&temperature_unit=celsius");
+        const data = await res.json();
+        const temp = Math.round(data.current.temperature_2m);
+        const codes = {
+          0: "Clear", 1: "Mostly Clear", 2: "Partly Cloudy", 3: "Overcast",
+          45: "Fog", 51: "Drizzle", 61: "Rain", 71: "Snow", 95: "Thunderstorm"
+        };
+        const cond = codes[data.current.weather_code] || "Cloudy";
+        document.getElementById("weather-str").textContent = `Des Moines: ${temp}°C (${cond})`;
+      } catch (e) {}
+    }
+
+    async function loadMarkets() {
+      let fxLoaded = false;
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        const data = await res.json();
+        if (data && data.result === "success" && data.rates) {
+          document.getElementById("fx-usdjpy").textContent = data.rates.JPY.toFixed(2);
+          document.getElementById("fx-eurusd").textContent = (1 / data.rates.EUR).toFixed(4);
+          document.getElementById("fx-gbpusd").textContent = (1 / data.rates.GBP).toFixed(4);
+          fxLoaded = true;
+        }
+      } catch (e) {}
+
+      if (!fxLoaded) {
+        try {
+          const fxRes = await fetch("https://api.frankfurter.app/latest?from=USD&to=JPY,EUR,GBP");
+          const fx = await fxRes.json();
+          if (fx && fx.rates) {
+            document.getElementById("fx-usdjpy").textContent = fx.rates.JPY.toFixed(2);
+            document.getElementById("fx-eurusd").textContent = (1 / fx.rates.EUR).toFixed(4);
+            document.getElementById("fx-gbpusd").textContent = (1 / fx.rates.GBP).toFixed(4);
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const btcRes = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd");
+        const btc = await btcRes.json();
+        if (btc && btc.bitcoin) {
+          document.getElementById("fx-btc").textContent = `$${btc.bitcoin.usd.toLocaleString()}`;
+        }
+      } catch (e) {}
+    }
+
+    const FALLBACK_JAPAN_NEWS = {
+      title: "Japan Security & Indo-Pacific Diplomatic Policy Briefing",
+      location: "Tokyo, Japan",
+      region: "INDO-PACIFIC",
+      lat: 35.6762,
+      lng: 139.6503,
+      source: "The Japan Times",
+      url: "https://www.japantimes.co.jp/news/japan/politics-government/",
+      isJapan: true
+    };
+
+    const FALLBACK_WORLD_NEWS = [
+      {
+        title: "Transatlantic Defense Coordination & NATO Eastern Flank Posture",
+        location: "Brussels (EU/NATO)",
+        region: "EUROPE",
+        lat: 50.8503,
+        lng: 4.3517,
+        source: "BBC World",
+        url: "https://www.bbc.com/news/world/europe",
+        isJapan: false
+      },
+      {
+        title: "Global Supply Chain Realignment & Semiconductor Export Controls",
+        location: "Washington, D.C.",
+        region: "AMERICAS",
+        lat: 38.9072,
+        lng: -77.0369,
+        source: "NPR World",
+        url: "https://www.npr.org/sections/world/",
+        isJapan: false
+      },
+      {
+        title: "Middle East Diplomatic Mediation & Red Sea Shipping Security",
+        location: "Cairo, Egypt",
+        region: "MIDDLE EAST",
+        lat: 30.0444,
+        lng: 31.2357,
+        source: "Al Jazeera",
+        url: "https://www.aljazeera.com/middle-east/",
+        isJapan: false
+      },
+      {
+        title: "Taiwan Strait Maritime Deterrence & Regional Trade Stability",
+        location: "Taipei, Taiwan",
+        region: "INDO-PACIFIC",
+        lat: 25.0330,
+        lng: 121.5654,
+        source: "Foreign Affairs",
+        url: "https://www.foreignaffairs.com/regions/asia",
+        isJapan: false
+      }
+    ];
+
+    let world = null;
+    let globeMode = "OPTICAL";
+    let allIRItems = [FALLBACK_JAPAN_NEWS, ...FALLBACK_WORLD_NEWS];
+    let visibleIRItems = [...allIRItems];
+    let activeRegion = "ALL";
+
+    function applyGlobeVisualMode() {
+      if (!world) return;
+      if (globeMode === "HOLO") {
+        world
+          .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
+          .showGraticules(true)
+          .atmosphereColor("#818cf8")
+          .atmosphereAltitude(0.28);
+      } else {
+        world
+          .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-night.jpg")
+          .showGraticules(false)
+          .atmosphereColor("#6366f1")
+          .atmosphereAltitude(0.22);
+      }
+    }
+
+    function setGlobeMode(mode) {
+      globeMode = mode;
+      document.getElementById("btn-optical").classList.toggle("active", mode === "OPTICAL");
+      document.getElementById("btn-holo").classList.toggle("active", mode === "HOLO");
+      applyGlobeVisualMode();
+    }
+
+    function initGlobe() {
+      const globeContainer = document.getElementById("globe-container");
+      if (!window.Globe || !globeContainer) return;
+
+      world = Globe()(globeContainer)
+        .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-night.jpg")
+        .bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
+        .backgroundColor("rgba(0,0,0,0)")
+        .atmosphereColor("#6366f1")
+        .atmosphereAltitude(0.22)
+        .pointColor(d => d.isJapan ? "#38bdf8" : "#818cf8")
+        .pointAltitude(d => d.isJapan ? 0.085 : 0.06)
+        .pointRadius(d => d.isJapan ? 0.68 : 0.55)
+        .pointsMerge(false)
+        .ringColor(d => t => d.isJapan ? `rgba(56, 189, 248, ${1 - t})` : `rgba(129, 140, 248, ${1 - t})`)
+        .ringMaxRadius(4.4)
+        .ringPropagationSpeed(2.2)
+        .ringRepeatPeriod(1100)
+        .arcColor(d => d.isJapanArc ? ["rgba(56, 189, 248, 0.88)", "rgba(129, 140, 248, 0.88)"] : ["rgba(99, 102, 241, 0.72)", "rgba(129, 140, 248, 0.28)"])
+        .arcDashLength(0.45)
+        .arcDashGap(0.25)
+        .arcDashAnimateTime(2400)
+        .arcStroke(0.55)
+        .pointLabel(d => `
+          <div class="globe-tooltip">
+            <div class="tt-loc" style="color:${d.isJapan ? "#38bdf8" : "#818cf8"}">${d.location} • ${d.source}</div>
+            <div class="tt-title">${d.title}</div>
+            <div class="tt-cta">Click pin to open full article ↗</div>
+          </div>
+        `)
+        .onPointClick(d => {
+          if (d && d.url) window.open(d.url, "_blank", "noopener");
+        });
+
+      function resizeGlobe() {
+        const box = globeContainer.parentElement;
+        if (world && box && box.clientWidth > 0 && box.clientHeight > 0) {
+          world.width(box.clientWidth);
+          world.height(box.clientHeight);
+        }
+      }
+      window.addEventListener("resize", resizeGlobe);
+      setTimeout(resizeGlobe, 180);
+
+      world.controls().autoRotate = true;
+      world.controls().autoRotateSpeed = 0.55;
+      world.controls().enableZoom = true;
+    }
+
+    function focusGlobe(lat, lng, altitude = 1.9) {
+      if (world) world.pointOfView({ lat, lng, altitude }, 950);
+    }
+
+    const IR_HUBS = [
+      { keys: ["china", "beijing", "xi jinping", "chinese"], name: "Beijing, China", region: "INDO-PACIFIC", lat: 39.9042, lng: 116.4074 },
+      { keys: ["taiwan", "taipei", "strait"], name: "Taipei, Taiwan", region: "INDO-PACIFIC", lat: 25.0330, lng: 121.5654 },
+      { keys: ["korea", "seoul", "pyongyang", "north korea", "south korea"], name: "Korean Peninsula", region: "INDO-PACIFIC", lat: 37.5665, lng: 126.9780 },
+      { keys: ["india", "new delhi", "modi"], name: "New Delhi, India", region: "INDO-PACIFIC", lat: 28.6139, lng: 77.2090 },
+      { keys: ["pakistan", "islamabad"], name: "Islamabad, Pakistan", region: "INDO-PACIFIC", lat: 33.6844, lng: 73.0479 },
+      { keys: ["philippines", "manila", "south china sea"], name: "Manila, SCS", region: "INDO-PACIFIC", lat: 14.5995, lng: 120.9842 },
+      { keys: ["australia", "canberra", "aukus"], name: "Canberra, Australia", region: "INDO-PACIFIC", lat: -35.2809, lng: 149.1300 },
+      { keys: ["myanmar", "asean", "jakarta", "singapore"], name: "Southeast Asia (ASEAN)", region: "INDO-PACIFIC", lat: 1.3521, lng: 103.8198 },
+      { keys: ["russia", "moscow", "kremlin", "putin"], name: "Moscow, Russia", region: "EUROPE", lat: 55.7558, lng: 37.6173 },
+      { keys: ["ukraine", "kyiv", "kiev", "zelensky"], name: "Kyiv, Ukraine", region: "EUROPE", lat: 50.4501, lng: 30.5234 },
+      { keys: ["eu", "european union", "brussels", "nato"], name: "Brussels (EU/NATO)", region: "EUROPE", lat: 50.8503, lng: 4.3517 },
+      { keys: ["uk", "britain", "london", "british"], name: "London, UK", region: "EUROPE", lat: 51.5074, lng: -0.1278 },
+      { keys: ["france", "paris", "macron"], name: "Paris, France", region: "EUROPE", lat: 48.8566, lng: 2.3522 },
+      { keys: ["germany", "berlin"], name: "Berlin, Germany", region: "EUROPE", lat: 52.5200, lng: 13.4050 },
+      { keys: ["poland", "warsaw"], name: "Warsaw, Poland", region: "EUROPE", lat: 52.2297, lng: 21.0122 },
+      { keys: ["sweden", "stockholm", "finland", "helsinki", "baltic"], name: "Baltic Region", region: "EUROPE", lat: 59.3293, lng: 18.0686 },
+      { keys: ["israel", "gaza", "jerusalem", "tel aviv", "hamas", "lebanon"], name: "Levant, Jerusalem", region: "MIDDLE EAST", lat: 31.7683, lng: 35.2137 },
+      { keys: ["iran", "tehran"], name: "Tehran, Iran", region: "MIDDLE EAST", lat: 35.6892, lng: 51.3890 },
+      { keys: ["syria", "damascus"], name: "Damascus, Syria", region: "MIDDLE EAST", lat: 33.5138, lng: 36.2765 },
+      { keys: ["saudi", "riyadh", "gulf"], name: "Riyadh, Saudi Arabia", region: "MIDDLE EAST", lat: 24.7136, lng: 46.6753 },
+      { keys: ["sudan", "khartoum", "red sea", "yemen", "houthi"], name: "Red Sea, Horn of Africa", region: "MIDDLE EAST", lat: 15.5007, lng: 32.5599 },
+      { keys: ["egypt", "cairo", "suez"], name: "Cairo, Egypt", region: "MIDDLE EAST", lat: 30.0444, lng: 31.2357 },
+      { keys: ["turkey", "ankara", "istanbul"], name: "Ankara, Turkey", region: "MIDDLE EAST", lat: 39.9334, lng: 32.8597 },
+      { keys: ["us", "u.s.", "united states", "washington", "pentagon", "white house", "trump", "biden"], name: "Washington, D.C.", region: "AMERICAS", lat: 38.9072, lng: -77.0369 },
+      { keys: ["un", "united nations", "new york", "security council"], name: "UNHQ, New York", region: "AMERICAS", lat: 40.7489, lng: -73.9680 },
+      { keys: ["brazil", "brasilia", "lula"], name: "Brasília, Brazil", region: "AMERICAS", lat: -15.7975, lng: -47.8919 },
+      { keys: ["venezuela", "caracas"], name: "Caracas, Venezuela", region: "AMERICAS", lat: 10.4806, lng: -66.9036 },
+      { keys: ["mexico", "mexico city"], name: "Mexico City, Mexico", region: "AMERICAS", lat: 19.4326, lng: -99.1332 },
+      { keys: ["canada", "ottawa"], name: "Ottawa, Canada", region: "AMERICAS", lat: 45.4215, lng: -75.6972 }
+    ];
+
+    const REGION_VIEWS = {
+      "ALL": { lat: 30.0, lng: 135.0, altitude: 2.15 },
+      "INDO-PACIFIC": { lat: 32.0, lng: 132.0, altitude: 1.65 },
+      "EUROPE": { lat: 50.0, lng: 16.0, altitude: 1.55 },
+      "MIDDLE EAST": { lat: 29.0, lng: 42.0, altitude: 1.55 },
+      "AMERICAS": { lat: 24.0, lng: -82.0, altitude: 1.85 }
+    };
+
+    function detectLocation(text) {
+      const lower = text.toLowerCase();
+      for (const hub of IR_HUBS) {
+        if (hub.keys.some(k => lower.includes(k))) return hub;
+      }
+      return null;
+    }
+
+    function buildStrategicArcs(items) {
+      const arcs = [];
+      for (let i = 0; i < items.length - 1; i++) {
+        arcs.push({
+          startLat: items[i].lat,
+          startLng: items[i].lng,
+          endLat: items[i + 1].lat,
+          endLng: items[i + 1].lng,
+          isJapanArc: items[i].isJapan || items[i + 1].isJapan
+        });
+      }
+      const tokyo = items.find(i => i.isJapan);
+      if (tokyo) {
+        arcs.push({
+          startLat: tokyo.lat,
+          startLng: tokyo.lng,
+          endLat: 38.9072,
+          endLng: -77.0369,
+          isJapanArc: true
+        });
+      }
+      return arcs;
+    }
+
+    function applyRegionFilter() {
+      visibleIRItems = activeRegion === "ALL"
+        ? allIRItems
+        : allIRItems.filter(item => item.region === activeRegion);
+
+      const displayList = visibleIRItems.length > 0 ? visibleIRItems : allIRItems;
+      document.getElementById("ir-status").textContent = `${displayList.length} Pins (${activeRegion})`;
+
+      if (world) {
+        world.pointsData(displayList);
+        world.ringsData(displayList);
+        world.arcsData(buildStrategicArcs(displayList));
+        const view = REGION_VIEWS[activeRegion] || REGION_VIEWS["ALL"];
+        focusGlobe(view.lat, view.lng, view.altitude);
+      }
+
+      const feedEl = document.getElementById("ir-feed");
+      feedEl.innerHTML = displayList.map((item, idx) => `
+        <a class="news-item ${item.isJapan ? "japan-focus" : ""}"
+           id="news-card-${idx}"
+           href="${item.url}"
+           target="_blank"
+           rel="noopener"
+           onmouseenter="focusGlobe(${item.lat}, ${item.lng}, 1.75)">
+          <div class="news-meta">
+            <span class="news-loc"><span class="news-idx">${idx + 1}</span>${item.location}</span>
+            <span>${item.source} ↗</span>
+          </div>
+          <div class="news-title">${item.title}</div>
+        </a>
+      `).join("");
+    }
+
+    function setRegion(region, btnEl) {
+      activeRegion = region;
+      document.querySelectorAll(".region-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      applyRegionFilter();
+    }
+
+    let isBriefingActive = false;
+
+    function stopBriefing() {
+      isBriefingActive = false;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      const btn = document.getElementById("briefing-btn");
+      btn.textContent = "▶ Briefing";
+      btn.classList.remove("speaking");
+      document.querySelectorAll(".news-item").forEach(el => el.classList.remove("speaking-now"));
+    }
+
+    function toggleBriefing() {
+      if (isBriefingActive) {
+        stopBriefing();
+        return;
+      }
+      if (!("speechSynthesis" in window)) {
+        alert("Speech synthesis is not supported in this browser.");
+        return;
+      }
+
+      const list = visibleIRItems.length > 0 ? visibleIRItems : allIRItems;
+      if (!list.length) return;
+
+      isBriefingActive = true;
+      const btn = document.getElementById("briefing-btn");
+      btn.textContent = "■ Stop";
+      btn.classList.add("speaking");
+
+      let idx = 0;
+
+      function speakNext() {
+        if (!isBriefingActive || idx >= list.length) {
+          stopBriefing();
+          return;
+        }
+        const item = list[idx];
+        document.querySelectorAll(".news-item").forEach(el => el.classList.remove("speaking-now"));
+        const card = document.getElementById(`news-card-${idx}`);
+        if (card) card.classList.add("speaking-now");
+
+        focusGlobe(item.lat, item.lng, 1.65);
+
+        const utter = new SpeechSynthesisUtterance(`${item.location}. ${item.title}`);
+        utter.lang = "en-US";
+        utter.rate = 1.03;
+        utter.onend = () => { idx++; speakNext(); };
+        utter.onerror = () => { idx++; speakNext(); };
+        window.speechSynthesis.speak(utter);
+      }
+
+      window.speechSynthesis.cancel();
+      speakNext();
+    }
+
+    async function fetchJapanItem() {
+      const japanFeeds = [
+        { name: "The Japan Times", url: "https://www.japantimes.co.jp/feed" },
+        { name: "NHK World", url: "https://www3.nhk.or.jp/rss/news/cat0.xml" }
+      ];
+
+      for (const jf of japanFeeds) {
+        try {
+          const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(jf.url)}`;
+          const res = await fetch(api);
+          const data = await res.json();
+          if (data.status === "ok" && Array.isArray(data.items) && data.items.length > 0) {
+            const top = data.items[0];
+            return {
+              title: top.title,
+              location: "Tokyo, Japan",
+              region: "INDO-PACIFIC",
+              lat: 35.6762,
+              lng: 139.6503,
+              source: jf.name,
+              url: top.link,
+              isJapan: true
+            };
+          }
+        } catch (e) {}
+      }
+      return FALLBACK_JAPAN_NEWS;
+    }
+
+    async function loadIRNews() {
+      applyRegionFilter();
+
+      const japanNews = await fetchJapanItem();
+      const worldFeeds = [
+        { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+        { name: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml" },
+        { name: "NPR World", url: "https://feeds.npr.org/1004/rss.xml" }
+      ];
+
+      const worldCollected = [];
+      const usedLocations = new Set(["Tokyo, Japan"]);
+
+      for (const feed of worldFeeds) {
+        if (worldCollected.length >= 6) break;
+        try {
+          const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+          const res = await fetch(api);
+          const data = await res.json();
+          if (data.status === "ok" && Array.isArray(data.items)) {
+            for (const entry of data.items) {
+              if (worldCollected.length >= 6) break;
+              const loc = detectLocation(`${entry.title} ${entry.description || ""}`);
+              if (loc && !usedLocations.has(loc.name)) {
+                usedLocations.add(loc.name);
+                worldCollected.push({
+                  title: entry.title,
+                  location: loc.name,
+                  region: loc.region,
+                  lat: loc.lat,
+                  lng: loc.lng,
+                  source: feed.name,
+                  url: entry.link,
+                  isJapan: false
+                });
+              }
+            }
+          }
+        } catch (err) {}
+      }
+
+      const finalWorld = worldCollected.length >= 2 ? worldCollected : FALLBACK_WORLD_NEWS;
+      allIRItems = [japanNews, ...finalWorld].slice(0, 6);
+      applyRegionFilter();
+    }
+
+    async function loadKioWidget() {
+      const SUPABASE_URL = "https://dxclhbuphbmhuceuxrtm.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc";
+      const KIO_APP_URL = "https://keizayn0213-beep.github.io/KIO-Web/";
+      const listEl = document.getElementById("kio-w-list");
+      const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      if (!window.supabase || !listEl) return;
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const { data: caseRows, error: caseErr } = await sb
+        .from("cases")
+        .select("case_code, title, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (!caseErr && Array.isArray(caseRows) && caseRows.length > 0) {
+        document.getElementById("kio-w-total").textContent = caseRows.length;
+        document.getElementById("kio-w-active").textContent = caseRows.filter(c => c.status === "ACTIVE").length;
+        document.getElementById("kio-w-classified").textContent = caseRows.filter(c => c.status === "CLASSIFIED").length;
+
+        listEl.innerHTML = caseRows.slice(0, 4).map(c => `
+          <a class="kio-w-item" href="${KIO_APP_URL}" target="_blank" rel="noopener">
+            <div class="kio-w-meta">
+              <span>${esc(c.case_code || "CASE")}</span>
+              <span>${esc(c.status || "")}</span>
+            </div>
+            <div class="kio-w-item-title">${esc(c.title || "")}</div>
+          </a>
+        `).join("");
+        return;
+      }
+
+      const { data: feedRows, error: feedErr } = await sb
+        .from("kio_news_feed")
+        .select("source, title, url, created_at")
+        .order("created_at", { ascending: false })
+        .limit(4);
+
+      if (feedErr || !feedRows?.length) {
+        listEl.innerHTML = '<div class="kio-w-empty">Wire standby</div>';
+        return;
+      }
+
+      document.getElementById("kio-w-total").textContent = feedRows.length;
+      document.getElementById("kio-w-active").textContent = "LIVE";
+      document.getElementById("kio-w-classified").textContent = "-";
+
+      listEl.innerHTML = feedRows.map(it => `
+        <a class="kio-w-item" href="${esc(it.url)}" target="_blank" rel="noopener">
+          <div class="kio-w-meta">
+            <span>${esc(it.source || "WIRE")}</span>
+            <span>LIVE</span>
+          </div>
+          <div class="kio-w-item-title">${esc(it.title || "")}</div>
+        </a>
+      `).join("");
+    }
+
+    function refreshAll() {
+      stopBriefing();
+      loadIRNews();
+      loadMarkets();
+      loadWeather();
+      loadKioWidget();
+    }
+
+    /* Init */
+    renderQuickLinks();
+    applyWidgetLayout();
+    initWidgetDragging();
+    initGlobe();
+    applyRegionFilter();
+    loadWeather();
+    loadMarkets();
+    loadIRNews();
+    loadKioWidget();
+    setInterval(refreshAll, 1800000);
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea") {
+        if (e.key === "Escape") document.activeElement.blur();
+        return;
+      }
+
+      if (e.key === "/") {
+        e.preventDefault();
+        document.getElementById("global-search").focus();
+      } else if (e.key.toLowerCase() === "r") {
+        refreshAll();
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        if (world) world.controls().autoRotate = !world.controls().autoRotate;
+      } else if (["1", "2", "3", "4", "5"].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        const list = visibleIRItems.length > 0 ? visibleIRItems : allIRItems;
+        if (list[idx]) focusGlobe(list[idx].lat, list[idx].lng, 1.65);
+      }
+    });
+
+    let novaRunning = false;
+
+    async function checkNovaStatus() {
+      const pill = document.getElementById("nova-pill-btn");
+      const label = document.getElementById("nova-pill-label");
+
+      try {
+        const res = await fetch("http://127.0.0.1:8765/status");
+        const data = await res.json();
+        novaRunning = !!data.running;
+        pill.classList.add("online");
+        if (novaRunning) {
+          pill.classList.add("running");
+          label.textContent = "Nova: ON";
+        } else {
+          pill.classList.remove("running");
+          label.textContent = "Start Nova";
+        }
+      } catch (e) {
+        pill.classList.remove("online", "running");
+        label.textContent = "Bridge Off";
+      }
+    }
+
+    async function toggleNova() {
+      const endpoint = novaRunning ? "/stop" : "/start";
+      try {
+        await fetch(`http://127.0.0.1:8765${endpoint}`, { method: "POST" });
+        setTimeout(checkNovaStatus, 400);
+      } catch (e) {
+        alert("Nova Bridge (port 8765) is offline. Run run_bridge.vbs first.");
+      }
+    }
+
+    checkNovaStatus();
+    setInterval(checkNovaStatus, 5000);
+
+    let tasks = JSON.parse(localStorage.getItem("nova_tasks") || "[]");
+
+    function renderTasks() {
+      const list = document.getElementById("task-list");
+      list.innerHTML = tasks.map((t, i) => `
+        <li class="task-item ${t.done ? "done" : ""}">
+          <span onclick="toggleTask(${i})" style="cursor:pointer;">${t.text}</span>
+          <div class="task-actions">
+            <button onclick="toggleTask(${i})">✓</button>
+            <button onclick="deleteTask(${i})">✕</button>
+          </div>
+        </li>
+      `).join("");
+      requestAnimationFrame(updateCanvasHeight);
+    }
+
+    function addTask() {
+      const input = document.getElementById("task-input");
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      input.value = "";
+      saveTasks();
+    }
+
+    function toggleTask(idx) {
+      tasks[idx].done = !tasks[idx].done;
+      saveTasks();
+    }
+
+    function deleteTask(idx) {
+      tasks.splice(idx, 1);
+      saveTasks();
+    }
+
+    function saveTasks() {
+      localStorage.setItem("nova_tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    renderTasks();
+
+    const pad = document.getElementById("scratchpad");
+    pad.value = localStorage.getItem("nova_scratchpad") || "";
+    pad.addEventListener("input", () => {
+      localStorage.setItem("nova_scratchpad", pad.value);
+    });
+
+    async function sendToKeep() {
+      const text = pad.value.trim();
+      const statusEl = document.getElementById("pad-status");
+
+      if (!text) {
+        window.open("https://keep.google.com/#NOTE", "_blank", "noopener");
+        return;
+      }
+
+      try { await navigator.clipboard.writeText(text); } catch (e) {}
+
+      window.open("https://keep.google.com/#NOTE", "_blank", "noopener");
+      statusEl.textContent = "Auto-Pasting...";
+
+      try {
+        const res = await fetch("http://127.0.0.1:8765/paste-keep", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, delay: 1.4 })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          pad.value = "";
+          localStorage.removeItem("nova_scratchpad");
+          statusEl.textContent = "Pasted & Cleared ✓";
+        } else {
+          statusEl.textContent = "Copied (Ctrl+V)";
+        }
+      } catch (e) {
+        statusEl.textContent = "Copied (Ctrl+V)";
+      }
+
+      setTimeout(() => { statusEl.textContent = "Saved"; }, 3500);
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const impalaContainer = document.getElementById("impala-3d-container");
+    const impalaStatus = document.getElementById("impala-3d-status");
+    let impalaRenderMode = "HOLO";
+    let impalaModelRoot = null;
+    const impalaEdgeObjects = [];
+
+    const holoSurfaceMaterial = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.04,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    const holoEdgeMaterial = new THREE.LineBasicMaterial({
+      color: 0x818cf8,
+      transparent: true,
+      opacity: 0.95
+    });
+
+    const wireMaterial = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.35
+    });
+
+    const HIDE_PART_KEYWORDS = ["caliper", "disk", "internal", "interior"];
+
+    function shouldHideDetailPart(mesh) {
+      let cur = mesh;
+      while (cur) {
+        const n = (cur.name || "").toLowerCase();
+        if (HIDE_PART_KEYWORDS.some((kw) => n.includes(kw))) return true;
+        cur = cur.parent;
+      }
+      return false;
+    }
+
+    function applyImpalaMaterials() {
+      if (!impalaModelRoot) return;
+      const isHolo = impalaRenderMode === "HOLO";
+      impalaModelRoot.traverse((child) => {
+        if (child.isMesh && child.visible) {
+          child.material = isHolo ? holoSurfaceMaterial : wireMaterial;
+        }
+      });
+      impalaEdgeObjects.forEach((line) => { line.visible = isHolo; });
+    }
+
+    window.setImpalaRenderMode = function(mode) {
+      impalaRenderMode = mode;
+      document.getElementById("btn-impala-holo").classList.toggle("active", mode === "HOLO");
+      document.getElementById("btn-impala-wire").classList.toggle("active", mode === "WIRE");
+      applyImpalaMaterials();
+    };
+
+    if (impalaContainer) {
+      const scene = new THREE.Scene();
+      const width = Math.max(impalaContainer.clientWidth, 300);
+      const height = Math.max(impalaContainer.clientHeight, 250);
+
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      camera.position.set(2.5, 1.0, 2.9);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      impalaContainer.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.enablePan = false;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 1.1;
+
+      const fallbackGroup = new THREE.Group();
+      const bodyGeo = new THREE.BoxGeometry(3.4, 0.72, 1.45);
+      const cabinGeo = new THREE.BoxGeometry(1.75, 0.56, 1.25);
+      const bodyMesh = new THREE.Mesh(bodyGeo, holoSurfaceMaterial);
+      const cabinMesh = new THREE.Mesh(cabinGeo, holoSurfaceMaterial);
+      cabinMesh.position.set(-0.15, 0.62, 0);
+      bodyMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo, 48), holoEdgeMaterial));
+      cabinMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(cabinGeo, 48), holoEdgeMaterial));
+      fallbackGroup.add(bodyMesh, cabinMesh);
+      impalaModelRoot = fallbackGroup;
+      impalaEdgeObjects.push(...fallbackGroup.children.flatMap(c => c.children.filter(ch => ch.isLineSegments)));
+      scene.add(fallbackGroup);
+
+      const loader = new GLTFLoader();
+      loader.load(
+        "./impala/scene.gltf",
+        (gltf) => {
+          scene.remove(fallbackGroup);
+          impalaEdgeObjects.length = 0;
+
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = 4.2 / maxDim;
+
+          model.scale.setScalar(scale);
+          model.position.sub(center.multiplyScalar(scale));
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              if (shouldHideDetailPart(child)) {
+                child.visible = false;
+                return;
+              }
+              child.material = holoSurfaceMaterial;
+              const edges = new THREE.EdgesGeometry(child.geometry, 48);
+              const line = new THREE.LineSegments(edges, holoEdgeMaterial);
+              child.add(line);
+              impalaEdgeObjects.push(line);
+            }
+          });
+
+          impalaModelRoot = model;
+          applyImpalaMaterials();
+          scene.add(model);
+          if (impalaStatus) impalaStatus.textContent = "IMPALA SILHOUETTE";
+        },
+        undefined,
+        () => {
+          if (impalaStatus) impalaStatus.textContent = "CHECK ./impala/scene.gltf";
+        }
+      );
+
+      window.addEventListener("resize", () => {
+        if (!impalaContainer.clientWidth || !impalaContainer.clientHeight) return;
+        camera.aspect = impalaContainer.clientWidth / impalaContainer.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(impalaContainer.clientWidth, impalaContainer.clientHeight);
+      });
+
+      function animateImpala() {
+        requestAnimationFrame(animateImpala);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animateImpala();
+    }
+
+    const tissotContainer = document.getElementById("tissot-3d-container");
+
+    if (tissotContainer) {
+      const wScene = new THREE.Scene();
+      const wSize = 42;
+
+      const wCamera = new THREE.PerspectiveCamera(35, 1, 0.1, 30);
+      wCamera.position.set(0, 0, 3.1);
+
+      const wRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      wRenderer.setSize(wSize, wSize);
+      wRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      wRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      wRenderer.toneMappingExposure = 1.2;
+      tissotContainer.appendChild(wRenderer.domElement);
+
+      const wControls = new OrbitControls(wCamera, wRenderer.domElement);
+      wControls.enableDamping = true;
+      wControls.enablePan = false;
+      wControls.enableZoom = false;
+
+      wScene.add(new THREE.AmbientLight(0xc7d2fe, 0.9));
+      const wKey = new THREE.DirectionalLight(0xffffff, 2.0);
+      wKey.position.set(2, 3, 4);
+      wScene.add(wKey);
+
+      const wRim = new THREE.PointLight(0x6366f1, 2.6, 8);
+      wRim.position.set(-2, -1, 2);
+      wScene.add(wRim);
+
+      let hourHand = null;
+      let minuteHand = null;
+      let secondHand = null;
+
+      const fallbackWatch = new THREE.Group();
+      const dialMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 32),
+        new THREE.MeshStandardMaterial({ color: 0x121629, metalness: 0.4, roughness: 0.5 })
+      );
+      const bezelMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(0.98, 0.06, 12, 36),
+        new THREE.MeshStandardMaterial({ color: 0x818cf8, metalness: 0.7, roughness: 0.25 })
+      );
+
+      function createPivotHand(length, thickness, colorHex, zOffset) {
+        const pivot = new THREE.Group();
+        pivot.position.z = zOffset;
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(thickness, length, 0.02),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        bar.position.y = length * 0.36;
+        pivot.add(bar);
+        return pivot;
+      }
+
+      const fbHour = createPivotHand(0.52, 0.065, 0xf8fafc, 0.03);
+      const fbMin = createPivotHand(0.74, 0.045, 0xe2e8f0, 0.05);
+      const fbSec = createPivotHand(0.82, 0.022, 0x38bdf8, 0.07);
+
+      fallbackWatch.add(dialMesh, bezelMesh, fbHour, fbMin, fbSec);
+      wScene.add(fallbackWatch);
+
+      hourHand = fbHour;
+      minuteHand = fbMin;
+      secondHand = fbSec;
+
+      const watchLoader = new GLTFLoader();
+      watchLoader.load(
+        "./tissot/scene.gltf",
+        (gltf) => {
+          const watch = gltf.scene;
+          const foundHour = watch.getObjectByName("HourHand");
+          const foundMin = watch.getObjectByName("MinuteHand");
+          const foundSec = watch.getObjectByName("SecondHand");
+
+          if (foundHour) hourHand = foundHour;
+          if (foundMin) minuteHand = foundMin;
+          if (foundSec) secondHand = foundSec;
+
+          const box = new THREE.Box3().setFromObject(watch);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          const scale = 1.85 / (Math.max(size.x, size.y, size.z) || 1);
+
+          watch.scale.setScalar(scale);
+          watch.position.sub(center.multiplyScalar(scale));
+
+          wScene.remove(fallbackWatch);
+          wScene.add(watch);
+        },
+        undefined,
+        () => {}
+      );
+
+      function syncClockHands() {
+        const now = new Date();
+        const ms = now.getMilliseconds();
+        const sec = now.getSeconds() + ms / 1000;
+        const min = now.getMinutes() + sec / 60;
+        const hr = (now.getHours() % 12) + min / 60;
+
+        if (secondHand) secondHand.rotation.z = -(sec / 60) * Math.PI * 2;
+        if (minuteHand) minuteHand.rotation.z = -(min / 60) * Math.PI * 2;
+        if (hourHand) hourHand.rotation.z = -(hr / 12) * Math.PI * 2;
+      }
+
+      function animateWatch() {
+        requestAnimationFrame(animateWatch);
+        syncClockHands();
+        wControls.update();
+        wRenderer.render(wScene, wCamera);
+      }
+      animateWatch();
+    }
+  </script>
+</body>
+</html>
