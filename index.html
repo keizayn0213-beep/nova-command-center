@@ -1247,6 +1247,19 @@
     </div>
 
     <div class="workspace-canvas" id="workspace-canvas">
+      <section class="widget-card glass" data-widget-id="nova-directive">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Nova Directive</div>
+          </div>
+          <span class="badge" id="directive-date">Stand by</span>
+        </div>
+        <video id="directive-video" src="nova-directive-today.mp4" playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;display:block;"></video>
+        <div id="directive-text" style="margin-top:12px;line-height:1.6;color:var(--text-sub);font-size:14px;"></div>
+        <button class="action-btn" type="button" onclick="playDirective()" style="margin-top:12px;">▶ Play Directive</button>
+      </section>
+
       <section class="widget-card glass" data-widget-id="ir-monitor">
         <div class="card-header">
           <div class="card-title-group">
@@ -2382,6 +2395,24 @@
 
       setTimeout(() => { statusEl.textContent = "Saved"; }, 3500);
     }
+
+    async function loadDirective() {
+      try {
+        const res = await fetch("briefing.json", { cache: "no-store" });
+        const d = await res.json();
+        document.getElementById("directive-date").textContent = d.date || "Stand by";
+        const v = document.getElementById("directive-video");
+        if (d.video) v.src = d.video + "?v=" + encodeURIComponent(d.date || "");
+        const lines = [...(d.objectives || []), ...(d.intelligence || [])];
+        document.getElementById("directive-text").innerHTML = lines.map(x => "<div>" + x + "</div>").join("");
+      } catch (e) {}
+    }
+    function playDirective() {
+      const v = document.getElementById("directive-video");
+      v.currentTime = 0;
+      v.play();
+    }
+    loadDirective();
   </script>
 </body>
 </html>
