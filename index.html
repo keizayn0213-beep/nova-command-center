@@ -1247,19 +1247,6 @@
     </div>
 
     <div class="workspace-canvas" id="workspace-canvas">
-      <section class="widget-card glass" data-widget-id="nova-directive">
-        <div class="card-header">
-          <div class="card-title-group">
-            <span class="drag-handle">⋮⋮ Move</span>
-            <div class="card-title">Nova Directive</div>
-          </div>
-          <span class="badge" id="directive-date">Stand by</span>
-        </div>
-        <video id="directive-video" src="nova-directive-today.mp4" playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;display:block;"></video>
-        <div id="directive-text" style="margin-top:12px;line-height:1.6;color:var(--text-sub);font-size:14px;"></div>
-        <button class="action-btn" type="button" onclick="playDirective()" style="margin-top:12px;">▶ Play Directive</button>
-      </section>
-
       <section class="widget-card glass" data-widget-id="ir-monitor">
         <div class="card-header">
           <div class="card-title-group">
@@ -1278,11 +1265,12 @@
           <div style="display:flex; align-items:center; gap:7px;">
             <span class="badge" id="ir-status">Initializing...</span>
             <button class="action-btn" id="briefing-btn" onclick="toggleBriefing()">▶ Briefing</button>
+            <button class="action-btn" id="directive-btn" onclick="toggleDirective()">▶ Directive</button>
             <button class="action-btn" onclick="refreshAll()">Refresh</button>
           </div>
         </div>
 
-        <div class="ir-workspace">
+        <div class="ir-workspace" id="ir-workspace">
           <div class="globe-box">
             <div id="globe-container"></div>
             <div class="globe-overlay-top">
@@ -1296,6 +1284,14 @@
           </div>
 
           <div class="ir-feed" id="ir-feed"></div>
+        </div>
+        <div id="directive-panel" style="display:none;">
+          <video id="directive-video" playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;display:block;"></video>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+            <button class="action-btn" type="button" onclick="playDirective()">▶ Play Directive</button>
+            <span class="badge" id="directive-date">Stand by</span>
+          </div>
+          <div id="directive-text" style="margin-top:12px;line-height:1.6;color:var(--text-sub);font-size:14px;"></div>
         </div>
       </section>
 
@@ -2396,23 +2392,38 @@
       setTimeout(() => { statusEl.textContent = "Saved"; }, 3500);
     }
 
+    let directiveLoaded = false;
     async function loadDirective() {
+      if (directiveLoaded) return;
+      directiveLoaded = true;
       try {
         const res = await fetch("briefing.json", { cache: "no-store" });
         const d = await res.json();
         document.getElementById("directive-date").textContent = d.date || "Stand by";
-        const v = document.getElementById("directive-video");
-        if (d.video) v.src = d.video + "?v=" + encodeURIComponent(d.date || "");
         const lines = [...(d.objectives || []), ...(d.intelligence || [])];
         document.getElementById("directive-text").innerHTML = lines.map(x => "<div>" + x + "</div>").join("");
-      } catch (e) {}
+        const b64 = await (await fetch("directive-video.b64.txt", { cache: "no-store" })).text();
+        const bytes = Uint8Array.from(atob(b64.trim()), c => c.charCodeAt(0));
+        document.getElementById("directive-video").src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+      } catch (e) { directiveLoaded = false; }
+    }
+    function toggleDirective() {
+      const panel = document.getElementById("directive-panel");
+      const globe = document.getElementById("ir-workspace");
+      const btn = document.getElementById("directive-btn");
+      const show = panel.style.display === "none";
+      panel.style.display = show ? "block" : "none";
+      globe.style.display = show ? "none" : "";
+      btn.textContent = show ? "◀ Globe" : "▶ Directive";
+      if (show) { loadDirective().then(() => playDirective()); }
+      else { document.getElementById("directive-video").pause(); }
     }
     function playDirective() {
       const v = document.getElementById("directive-video");
+      if (!v.src) return;
       v.currentTime = 0;
       v.play();
     }
-    loadDirective();
   </script>
 </body>
 </html>
