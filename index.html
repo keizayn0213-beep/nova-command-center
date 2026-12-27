@@ -8,14 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2305050a'/%3E%3Cpath d='M16 74 L33 25 L57 42 L82 16 L69 76 L58 76 L67 38 L52 52 L61 63 L55 71 L43 57 L28 74 Z M10 61 L23 61 L20 69 L8 69 Z' fill='%235852b5'/%3E%3C/svg%3E" />
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.150.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.150.0/examples/jsm/"
-    }
-  }
-  </script>
   <script src="https://unpkg.com/globe.gl"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -309,20 +301,22 @@
       flex-shrink: 0;
     }
 
-    .tissot-3d-box {
-      position: relative;
-      width: 42px;
-      height: 42px;
+    .watch-badge {
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, rgba(35, 42, 72, 0.8), rgba(7, 8, 16, 0.92));
       border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--accent-light);
+      letter-spacing: 0.04em;
       flex-shrink: 0;
-      cursor: grab;
     }
-
-    .tissot-3d-box:active { cursor: grabbing; }
 
     .jst-box {
       text-align: right;
@@ -389,7 +383,6 @@
 
     .launcher-btn:hover { background: rgba(255, 255, 255, 0.12); }
 
-    /* Minimal text-only app launcher popover */
     .launcher-popover {
       position: absolute;
       top: 44px;
@@ -534,7 +527,7 @@
     .workspace-canvas {
       position: relative;
       width: 100%;
-      min-height: 980px;
+      min-height: 780px;
     }
 
     .widget-card {
@@ -1144,118 +1137,6 @@
     .kio-w-item-title { font-size: 0.78rem; line-height: 1.32; font-weight: 500; }
     .kio-w-empty { font-size: 0.75rem; color: var(--text-sub); text-align: center; padding: 10px 0; }
 
-    /* Personal Assets */
-    .asset-grid {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 14px;
-      align-items: stretch;
-    }
-
-    @media (max-width: 900px) {
-      .asset-grid { grid-template-columns: 1fr; }
-    }
-
-    .holo-stage {
-      position: relative;
-      min-height: 255px;
-      border-radius: 16px;
-      background:
-        linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
-        radial-gradient(circle at 50% 55%, rgba(56, 189, 248, 0.12), rgba(6, 8, 16, 0.78) 72%);
-      background-size: 26px 26px, 26px 26px, 100% 100%;
-      border: 1px solid var(--glass-border);
-      overflow: hidden;
-      cursor: grab;
-    }
-
-    .holo-stage:active { cursor: grabbing; }
-
-    .holo-stage-tag {
-      position: absolute;
-      top: 10px;
-      left: 12px;
-      font-family: var(--font-display);
-      font-size: 0.66rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: var(--japan-accent);
-      background: rgba(6, 8, 16, 0.72);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 999px;
-      padding: 3px 10px;
-      pointer-events: none;
-    }
-
-    .holo-stage-hint {
-      position: absolute;
-      bottom: 10px;
-      left: 12px;
-      font-size: 0.68rem;
-      color: var(--text-sub);
-      background: rgba(6, 8, 16, 0.72);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--glass-border);
-      border-radius: 999px;
-      padding: 3px 10px;
-      pointer-events: none;
-    }
-
-    .telemetry-panel {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid var(--glass-border);
-      border-radius: 16px;
-      padding: 15px;
-    }
-
-    .telemetry-heading { font-family: var(--font-display); font-size: 0.92rem; font-weight: 700; }
-    .telemetry-sub { font-size: 0.72rem; color: var(--japan-accent); margin-top: 2px; }
-
-    .telemetry-list {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .telemetry-cell {
-      background: rgba(6, 8, 16, 0.45);
-      border: 1px solid var(--glass-border);
-      border-radius: 12px;
-      padding: 9px 11px;
-    }
-
-    .telemetry-cell span {
-      display: block;
-      font-family: var(--font-display);
-      font-size: 0.63rem;
-      color: var(--text-sub);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .telemetry-cell strong {
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
-
-    .telemetry-note {
-      font-size: 0.73rem;
-      color: var(--text-sub);
-      line-height: 1.45;
-      background: rgba(6, 8, 16, 0.45);
-      border-left: 2px solid var(--accent-light);
-      padding: 8px 11px;
-      border-radius: 0 10px 10px 0;
-    }
-
     .globe-tooltip {
       background: rgba(10, 12, 22, 0.92);
       backdrop-filter: blur(12px);
@@ -1303,7 +1184,7 @@
         </button>
 
         <div class="clocks-wrap">
-          <div class="tissot-3d-box" id="tissot-3d-container" title="Tissot Seastar 1000 Powermatic 80"></div>
+          <div class="watch-badge" title="Sync Active">P80</div>
 
           <div class="jst-box">
             <div class="jst-time" id="jst-clock">--:--</div>
@@ -1481,57 +1362,6 @@
           <div class="kio-w-empty">Loading KIO feed...</div>
         </div>
       </section>
-
-      <section class="widget-card glass" data-widget-id="personal-assets">
-        <div class="card-header">
-          <div class="card-title-group">
-            <span class="drag-handle">⋮⋮ Move</span>
-            <div class="card-title">Personal Assets</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:7px;">
-            <span class="badge" id="impala-3d-status">HOLOGRAM READY</span>
-            <button class="action-btn active" id="btn-impala-holo" onclick="setImpalaRenderMode('HOLO')">HOLOGRAM</button>
-            <button class="action-btn" id="btn-impala-wire" onclick="setImpalaRenderMode('WIRE')">WIREFRAME</button>
-          </div>
-        </div>
-
-        <div class="asset-grid">
-          <div class="holo-stage" id="impala-3d-container">
-            <div class="holo-stage-tag">2014 CHEVROLET IMPALA V6</div>
-            <div class="holo-stage-hint">Drag to orbit • Scroll to zoom</div>
-          </div>
-
-          <div class="telemetry-panel">
-            <div>
-              <div class="telemetry-heading">2014 Chevrolet Impala LT V6</div>
-              <div class="telemetry-sub">Des Moines Fleet • Tissot Seastar 1000 Sync</div>
-
-              <div class="telemetry-list">
-                <div class="telemetry-cell">
-                  <span>Total Odometer</span>
-                  <strong>230,000+ mi</strong>
-                </div>
-                <div class="telemetry-cell">
-                  <span>Engine #2 Mileage</span>
-                  <strong>~80,000 mi</strong>
-                </div>
-                <div class="telemetry-cell">
-                  <span>Powertrain</span>
-                  <strong>3.6L V6</strong>
-                </div>
-                <div class="telemetry-cell">
-                  <span>Timepiece</span>
-                  <strong>Tissot Seastar 1000</strong>
-                </div>
-              </div>
-            </div>
-
-            <div class="telemetry-note">
-              <strong>Note:</strong> Minor chip near front upper grille emblem. Tissot Seastar 1000 Powermatic 80 3D hands synced to local system clock in header.
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   </div>
 
@@ -1552,8 +1382,7 @@
           "quick-access": 220,
           "tasks": 230,
           "scratchpad": 190,
-          "kio-widget": 300,
-          "personal-assets": 460
+          "kio-widget": 300
         };
         const layout = {};
         Object.entries(hMap).forEach(([id, h]) => {
@@ -1568,12 +1397,11 @@
       const rightX = leftW + gap;
 
       return {
-        "ir-monitor":      { x: 0,      y: 0,   w: leftW,  z: 1 },
-        "quick-access":    { x: rightX, y: 0,   w: rightW, z: 2 },
-        "tasks":           { x: rightX, y: 214, w: rightW, z: 3 },
-        "scratchpad":      { x: rightX, y: 458, w: rightW, z: 4 },
-        "kio-widget":      { x: rightX, y: 658, w: rightW, z: 5 },
-        "personal-assets": { x: 0,      y: 556, w: leftW,  z: 6 }
+        "ir-monitor":   { x: 0,      y: 0,   w: leftW,  z: 1 },
+        "quick-access": { x: rightX, y: 0,   w: rightW, z: 2 },
+        "tasks":        { x: rightX, y: 214, w: rightW, z: 3 },
+        "scratchpad":   { x: rightX, y: 458, w: rightW, z: 4 },
+        "kio-widget":   { x: rightX, y: 658, w: rightW, z: 5 }
       };
     }
 
@@ -2553,274 +2381,6 @@
       }
 
       setTimeout(() => { statusEl.textContent = "Saved"; }, 3500);
-    }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    const impalaContainer = document.getElementById("impala-3d-container");
-    const impalaStatus = document.getElementById("impala-3d-status");
-    let impalaRenderMode = "HOLO";
-    let impalaModelRoot = null;
-    const impalaEdgeObjects = [];
-
-    const holoSurfaceMaterial = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.04,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
-    });
-
-    const holoEdgeMaterial = new THREE.LineBasicMaterial({
-      color: 0x818cf8,
-      transparent: true,
-      opacity: 0.95
-    });
-
-    const wireMaterial = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.35
-    });
-
-    const HIDE_PART_KEYWORDS = ["caliper", "disk", "internal", "interior"];
-
-    function shouldHideDetailPart(mesh) {
-      let cur = mesh;
-      while (cur) {
-        const n = (cur.name || "").toLowerCase();
-        if (HIDE_PART_KEYWORDS.some((kw) => n.includes(kw))) return true;
-        cur = cur.parent;
-      }
-      return false;
-    }
-
-    function applyImpalaMaterials() {
-      if (!impalaModelRoot) return;
-      const isHolo = impalaRenderMode === "HOLO";
-      impalaModelRoot.traverse((child) => {
-        if (child.isMesh && child.visible) {
-          child.material = isHolo ? holoSurfaceMaterial : wireMaterial;
-        }
-      });
-      impalaEdgeObjects.forEach((line) => { line.visible = isHolo; });
-    }
-
-    window.setImpalaRenderMode = function(mode) {
-      impalaRenderMode = mode;
-      document.getElementById("btn-impala-holo").classList.toggle("active", mode === "HOLO");
-      document.getElementById("btn-impala-wire").classList.toggle("active", mode === "WIRE");
-      applyImpalaMaterials();
-    };
-
-    if (impalaContainer) {
-      const scene = new THREE.Scene();
-      const width = Math.max(impalaContainer.clientWidth, 300);
-      const height = Math.max(impalaContainer.clientHeight, 250);
-
-      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-      camera.position.set(2.5, 1.0, 2.9);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      impalaContainer.appendChild(renderer.domElement);
-
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.enablePan = false;
-      controls.autoRotate = true;
-      controls.autoRotateSpeed = 1.1;
-
-      const fallbackGroup = new THREE.Group();
-      const bodyGeo = new THREE.BoxGeometry(3.4, 0.72, 1.45);
-      const cabinGeo = new THREE.BoxGeometry(1.75, 0.56, 1.25);
-      const bodyMesh = new THREE.Mesh(bodyGeo, holoSurfaceMaterial);
-      const cabinMesh = new THREE.Mesh(cabinGeo, holoSurfaceMaterial);
-      cabinMesh.position.set(-0.15, 0.62, 0);
-      bodyMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo, 48), holoEdgeMaterial));
-      cabinMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(cabinGeo, 48), holoEdgeMaterial));
-      fallbackGroup.add(bodyMesh, cabinMesh);
-      impalaModelRoot = fallbackGroup;
-      impalaEdgeObjects.push(...fallbackGroup.children.flatMap(c => c.children.filter(ch => ch.isLineSegments)));
-      scene.add(fallbackGroup);
-
-      const loader = new GLTFLoader();
-      loader.load(
-        "./impala/scene.gltf",
-        (gltf) => {
-          scene.remove(fallbackGroup);
-          impalaEdgeObjects.length = 0;
-
-          const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 4.2 / maxDim;
-
-          model.scale.setScalar(scale);
-          model.position.sub(center.multiplyScalar(scale));
-
-          model.traverse((child) => {
-            if (child.isMesh) {
-              if (shouldHideDetailPart(child)) {
-                child.visible = false;
-                return;
-              }
-              child.material = holoSurfaceMaterial;
-              const edges = new THREE.EdgesGeometry(child.geometry, 48);
-              const line = new THREE.LineSegments(edges, holoEdgeMaterial);
-              child.add(line);
-              impalaEdgeObjects.push(line);
-            }
-          });
-
-          impalaModelRoot = model;
-          applyImpalaMaterials();
-          scene.add(model);
-          if (impalaStatus) impalaStatus.textContent = "IMPALA SILHOUETTE";
-        },
-        undefined,
-        () => {
-          if (impalaStatus) impalaStatus.textContent = "CHECK ./impala/scene.gltf";
-        }
-      );
-
-      window.addEventListener("resize", () => {
-        if (!impalaContainer.clientWidth || !impalaContainer.clientHeight) return;
-        camera.aspect = impalaContainer.clientWidth / impalaContainer.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(impalaContainer.clientWidth, impalaContainer.clientHeight);
-      });
-
-      function animateImpala() {
-        requestAnimationFrame(animateImpala);
-        controls.update();
-        renderer.render(scene, camera);
-      }
-      animateImpala();
-    }
-
-    const tissotContainer = document.getElementById("tissot-3d-container");
-
-    if (tissotContainer) {
-      const wScene = new THREE.Scene();
-      const wSize = 42;
-
-      const wCamera = new THREE.PerspectiveCamera(35, 1, 0.1, 30);
-      wCamera.position.set(0, 0, 3.1);
-
-      const wRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      wRenderer.setSize(wSize, wSize);
-      wRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      wRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-      wRenderer.toneMappingExposure = 1.2;
-      tissotContainer.appendChild(wRenderer.domElement);
-
-      const wControls = new OrbitControls(wCamera, wRenderer.domElement);
-      wControls.enableDamping = true;
-      wControls.enablePan = false;
-      wControls.enableZoom = false;
-
-      wScene.add(new THREE.AmbientLight(0xc7d2fe, 0.9));
-      const wKey = new THREE.DirectionalLight(0xffffff, 2.0);
-      wKey.position.set(2, 3, 4);
-      wScene.add(wKey);
-
-      const wRim = new THREE.PointLight(0x6366f1, 2.6, 8);
-      wRim.position.set(-2, -1, 2);
-      wScene.add(wRim);
-
-      let hourHand = null;
-      let minuteHand = null;
-      let secondHand = null;
-
-      const fallbackWatch = new THREE.Group();
-      const dialMesh = new THREE.Mesh(
-        new THREE.CircleGeometry(0.95, 32),
-        new THREE.MeshStandardMaterial({ color: 0x121629, metalness: 0.4, roughness: 0.5 })
-      );
-      const bezelMesh = new THREE.Mesh(
-        new THREE.TorusGeometry(0.98, 0.06, 12, 36),
-        new THREE.MeshStandardMaterial({ color: 0x818cf8, metalness: 0.7, roughness: 0.25 })
-      );
-
-      function createPivotHand(length, thickness, colorHex, zOffset) {
-        const pivot = new THREE.Group();
-        pivot.position.z = zOffset;
-        const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(thickness, length, 0.02),
-          new THREE.MeshBasicMaterial({ color: colorHex })
-        );
-        bar.position.y = length * 0.36;
-        pivot.add(bar);
-        return pivot;
-      }
-
-      const fbHour = createPivotHand(0.52, 0.065, 0xf8fafc, 0.03);
-      const fbMin = createPivotHand(0.74, 0.045, 0xe2e8f0, 0.05);
-      const fbSec = createPivotHand(0.82, 0.022, 0x38bdf8, 0.07);
-
-      fallbackWatch.add(dialMesh, bezelMesh, fbHour, fbMin, fbSec);
-      wScene.add(fallbackWatch);
-
-      hourHand = fbHour;
-      minuteHand = fbMin;
-      secondHand = fbSec;
-
-      const watchLoader = new GLTFLoader();
-      watchLoader.load(
-        "./tissot/scene.gltf",
-        (gltf) => {
-          const watch = gltf.scene;
-          const foundHour = watch.getObjectByName("HourHand");
-          const foundMin = watch.getObjectByName("MinuteHand");
-          const foundSec = watch.getObjectByName("SecondHand");
-
-          if (foundHour) hourHand = foundHour;
-          if (foundMin) minuteHand = foundMin;
-          if (foundSec) secondHand = foundSec;
-
-          const box = new THREE.Box3().setFromObject(watch);
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3());
-          const scale = 1.85 / (Math.max(size.x, size.y, size.z) || 1);
-
-          watch.scale.setScalar(scale);
-          watch.position.sub(center.multiplyScalar(scale));
-
-          wScene.remove(fallbackWatch);
-          wScene.add(watch);
-        },
-        undefined,
-        () => {}
-      );
-
-      function syncClockHands() {
-        const now = new Date();
-        const ms = now.getMilliseconds();
-        const sec = now.getSeconds() + ms / 1000;
-        const min = now.getMinutes() + sec / 60;
-        const hr = (now.getHours() % 12) + min / 60;
-
-        if (secondHand) secondHand.rotation.z = -(sec / 60) * Math.PI * 2;
-        if (minuteHand) minuteHand.rotation.z = -(min / 60) * Math.PI * 2;
-        if (hourHand) hourHand.rotation.z = -(hr / 12) * Math.PI * 2;
-      }
-
-      function animateWatch() {
-        requestAnimationFrame(animateWatch);
-        syncClockHands();
-        wControls.update();
-        wRenderer.render(wScene, wCamera);
-      }
-      animateWatch();
     }
   </script>
 </body>
