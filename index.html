@@ -2579,9 +2579,9 @@
       const sb=window.__ccSb;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) throw new Error('not signed in');
-      const {data,error}=await sb.from('cases').select('body').eq('case_code','NOVA-12280455-59e4').single();
+      const {data,error}=await sb.from('cases').select('summary').eq('case_code','NOVA-12280455-59e4').single();
       if(error) throw error;
-      __priv=JSON.parse(data.body); return __priv;
+      __priv=JSON.parse(data.summary.replace(/^PRIVATE:/,'')); return __priv;
     }
     async function decryptDirective(){
       const priv=await getPrivate();
