@@ -1182,6 +1182,16 @@
     ::-webkit-scrollbar-track{background:transparent;}
     ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.45);border-radius:99px;}
     ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.75);}
+
+    #market-ticker{position:fixed;left:0;right:0;bottom:0;z-index:120;height:30px;background:rgba(5,6,14,.82);backdrop-filter:blur(14px);border-top:1px solid var(--glass-border);overflow:hidden;display:flex;align-items:center;}
+    #ticker-track{display:flex;gap:44px;white-space:nowrap;padding-left:100%;animation:tickerScroll 42s linear infinite;font-family:var(--font-mono);font-size:12px;color:var(--text-sub);}
+    #ticker-track b{color:var(--accent-light);font-weight:600;}
+    @keyframes tickerScroll{to{transform:translateX(-100%);}}
+    #focus-btn{position:fixed;right:18px;bottom:44px;z-index:121;}
+    #focus-panel{position:fixed;right:18px;bottom:92px;z-index:121;width:230px;border-radius:18px;padding:18px;text-align:center;display:none;}
+    #focus-time{font-family:var(--font-mono);font-size:40px;font-weight:700;letter-spacing:.06em;}
+    #particle-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;}
+    body{padding-bottom:34px;}
 </style>
 </head>
 <body>
@@ -2608,5 +2618,48 @@
         </div>
       </div>
     </div>
+
+  <canvas id="particle-canvas"></canvas>
+  <div id="market-ticker"><div id="ticker-track"><span>LOADING MARKETS…</span></div></div>
+  <button id="focus-btn" class="action-btn" type="button" onclick="toggleFocusPanel()">◉ Focus</button>
+  <div id="focus-panel" class="glass">
+    <div style="letter-spacing:.22em;font-size:11px;color:var(--accent-light);">FOCUS PROTOCOL</div>
+    <div id="focus-time">25:00</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;">
+      <button class="action-btn" type="button" onclick="setFocus(25)">25</button>
+      <button class="action-btn" type="button" onclick="setFocus(50)">50</button>
+      <button class="action-btn active" type="button" id="focus-toggle" onclick="toggleFocusTimer()">Start</button>
+    </div>
+    <div id="focus-msg" style="font-size:12px;color:var(--text-sub);margin-top:10px;"></div>
+  </div>
+  <script>
+    (function(){
+      // ticker from existing market chips
+      function buildTicker(){
+        const items=[];
+        document.querySelectorAll(".ticker-chip").forEach(c=>{ const t=c.textContent.trim().replace(/\s+/g," "); if(t && !t.includes("--")) items.push(t); });
+        if(items.length){ const html=items.concat(items).map(t=>`<span><b>◆</b> ${t}</span>`).join(""); document.getElementById("ticker-track").innerHTML=html; }
+      }
+      setInterval(buildTicker,4000); setTimeout(buildTicker,2500);
+      // particles reacting to mouse
+      const cv=document.getElementById("particle-canvas"),ctx=cv.getContext("2d");
+      let W,H,pts=[],mx=-999,my=-999;
+      function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+      resize(); addEventListener("resize",resize);
+      for(let i=0;i<70;i++) pts.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.6+.4});
+      addEventListener("mousemove",e=>{mx=e.clientX;my=e.clientY;});
+      (function draw(){ ctx.clearRect(0,0,W,H); for(const p of pts){ p.x+=p.vx;p.y+=p.vy; const dx=p.x-mx,dy=p.y-my,d=Math.hypot(dx,dy); if(d<110&&d>0){p.x+=dx/d*.7;p.y+=dy/d*.7;} if(p.x<0)p.x=W; if(p.x>W)p.x=0; if(p.y<0)p.y=H; if(p.y>H)p.y=0; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fillStyle="rgba(165,180,252,.75)"; ctx.fill(); } requestAnimationFrame(draw); })();
+    })();
+    let focusTotal=25*60,focusLeft=25*60,focusTimer=null;
+    function fmtFocus(){ const m=String(Math.floor(focusLeft/60)).padStart(2,"0"),sec=String(focusLeft%60).padStart(2,"0"); document.getElementById("focus-time").textContent=`${m}:${sec}`; }
+    function toggleFocusPanel(){ const p=document.getElementById("focus-panel"); p.style.display=p.style.display==="block"?"none":"block"; }
+    function setFocus(min){ focusTotal=focusLeft=min*60; clearInterval(focusTimer); focusTimer=null; document.getElementById("focus-toggle").textContent="Start"; document.getElementById("focus-msg").textContent=""; fmtFocus(); }
+    function toggleFocusTimer(){
+      const btn=document.getElementById("focus-toggle");
+      if(focusTimer){ clearInterval(focusTimer); focusTimer=null; btn.textContent="Resume"; return; }
+      btn.textContent="Pause"; document.getElementById("focus-msg").textContent="Protocol running. Stay sharp, Master K.";
+      focusTimer=setInterval(()=>{ focusLeft--; fmtFocus(); if(focusLeft<=0){ clearInterval(focusTimer); focusTimer=null; btn.textContent="Start"; focusLeft=focusTotal; document.getElementById("focus-msg").textContent="Focus complete. Well done, Master K."; try{ const a=new AudioContext(),o=a.createOscillator(),g=a.createGain(); o.frequency.value=880; g.gain.value=.06; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+.6);}catch(e){} fmtFocus(); } },1000);
+    }
+  </script>
 </body>
 </html>
