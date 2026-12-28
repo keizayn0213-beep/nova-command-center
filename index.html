@@ -1237,11 +1237,16 @@
             <div class="jst-label">Tokyo JST</div>
           </div>
 
+          <div class="jst-box">
+            <div class="jst-time" id="chi-clock">--:--</div>
+            <div class="jst-label">Chicago</div>
+          </div>
+
           <div class="meta-block">
             <div class="clock" id="clock">--:--:--</div>
             <div class="date-weather">
               <span id="date-str">Loading...</span> &nbsp;|&nbsp;
-              <strong id="weather-str">Des Moines: --°C</strong>
+              <strong id="weather-str">Locating…</strong>
             </div>
           </div>
         </div>
@@ -1833,6 +1838,8 @@
         hour12: false
       });
 
+      const chi = document.getElementById("chi-clock");
+      if (chi) chi.textContent = now.toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "2-digit", minute: "2-digit", hour12: false });
       const utcHour = now.getUTCHours();
       const dayZone = utcHour >= 6 && utcHour < 18 ? "AMERICAS DAY" : "INDO-PACIFIC DAY";
       document.getElementById("solar-status").textContent = dayZone;
@@ -1841,17 +1848,28 @@
     updateClock();
 
     async function loadWeather() {
-      try {
-        const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=41.5868&longitude=-93.6250&current=temperature_2m,weather_code&temperature_unit=celsius");
+      const codes = {0:"Clear",1:"Mostly Clear",2:"Partly Cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",61:"Rain",63:"Rain",65:"Heavy Rain",71:"Snow",73:"Snow",75:"Heavy Snow",80:"Showers",95:"Thunderstorm"};
+      async function show(lat, lon, label) {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=celsius`);
         const data = await res.json();
         const temp = Math.round(data.current.temperature_2m);
-        const codes = {
-          0: "Clear", 1: "Mostly Clear", 2: "Partly Cloudy", 3: "Overcast",
-          45: "Fog", 51: "Drizzle", 61: "Rain", 71: "Snow", 95: "Thunderstorm"
-        };
         const cond = codes[data.current.weather_code] || "Cloudy";
-        document.getElementById("weather-str").textContent = `Des Moines: ${temp}°C (${cond})`;
-      } catch (e) {}
+        document.getElementById("weather-str").textContent = `${label}: ${temp}°C (${cond})`;
+      }
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async pos => {
+          const { latitude, longitude } = pos.coords;
+          let label = "Local";
+          try {
+            const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
+            const j = await r.json();
+            label = j.city || j.locality || "Local";
+          } catch (e) {}
+          try { await show(latitude, longitude, label); } catch (e) {}
+        }, () => { show(41.5868, -93.6250, "Des Moines").catch(()=>{}); }, { timeout: 6000 });
+      } else {
+        show(41.5868, -93.6250, "Des Moines").catch(()=>{});
+      }
     }
 
     async function loadMarkets() {
