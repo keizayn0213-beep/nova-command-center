@@ -1217,6 +1217,13 @@
     #kio-search-input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--glass-border);background:rgba(0,0,0,.35);color:var(--text);outline:none;}
     .kio-hit{padding:10px 0;border-bottom:1px solid var(--glass-border);font-size:13px;}
 </style>
+
+<style>
+#operator-profile{top:14px!important;right:14px!important;left:auto!important;padding:7px 12px!important;border-radius:999px!important;gap:8px!important;max-width:300px}
+#operator-profile #op-name{font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#operator-profile #op-role{font-size:10px!important;white-space:nowrap}
+#operator-profile button{font-size:13px!important;padding:0 2px}
+</style>
 </head>
 <body>
   <div class="ambient-bg">
@@ -2806,7 +2813,7 @@
  ['mousemove','keydown','click','touchstart','scroll'].forEach(ev=>addEventListener(ev,resetIdle,{passive:true}));resetIdle();
  // draggable profile chip
  (function(){const box=document.getElementById('operator-profile');box.style.cursor='grab';box.style.touchAction='none';
-  try{const pos=JSON.parse(localStorage.getItem('nova_op_pos')||'null');if(pos){box.style.left=pos.x+'px';box.style.top=pos.y+'px';box.style.right='auto';}}catch(e){}
+  localStorage.removeItem('nova_op_pos');
   let drag=null;
   box.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;drag={dx:e.clientX-box.offsetLeft,dy:e.clientY-box.offsetTop};box.setPointerCapture(e.pointerId);box.style.cursor='grabbing';});
   box.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(innerWidth-box.offsetWidth,e.clientX-drag.dx));const y=Math.max(0,Math.min(innerHeight-box.offsetHeight,e.clientY-drag.dy));box.style.left=x+'px';box.style.top=y+'px';box.style.right='auto';});
