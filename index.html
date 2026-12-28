@@ -2777,7 +2777,7 @@
    const email0=(user&&user.email)||'';const isKei0=email0.toLowerCase()==='keizayn0213@gmail.com';
    const meta0=(user&&user.user_metadata)||{};
    document.getElementById('reveal-name').textContent=isKei0?'KEITARO SUGIMURA':(meta0.display_name||meta0.full_name||email0.split('@')[0]).toUpperCase();
-   if(meta0.avatar_url)document.getElementById('reveal-holo').src=meta0.avatar_url;
+   const rh=document.getElementById('reveal-holo');if(isKei0){rh.style.display='';}else if(meta0.avatar_url){rh.src=meta0.avatar_url;rh.style.display='';}else{rh.style.display='none';}
    if(fresh){const rv=document.getElementById('profile-reveal');rv.style.display='flex';rv.style.opacity='1';setTimeout(()=>{rv.style.opacity='0';setTimeout(()=>{rv.style.display='none';prof.style.display='flex';},700);},2100);}
    else prof.style.display='flex';
    const email=(user&&user.email)||'';
