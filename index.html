@@ -2770,7 +2770,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
- const sb=window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc');
+ const sb=window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'nova-command-center-auth'}});
  const gate=document.getElementById('login-gate'),prof=document.getElementById('operator-profile');
  function showProfile(user,fresh){
    gate.style.display='none';
