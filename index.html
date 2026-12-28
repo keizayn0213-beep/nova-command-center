@@ -1184,7 +1184,7 @@
     ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.75);}
 
     #market-ticker{position:fixed;left:0;right:0;bottom:0;z-index:120;height:30px;background:rgba(5,6,14,.82);backdrop-filter:blur(14px);border-top:1px solid var(--glass-border);overflow:hidden;display:flex;align-items:center;}
-    #ticker-track{display:flex;gap:44px;white-space:nowrap;padding-left:100%;animation:tickerScroll 42s linear infinite;font-family:var(--font-mono);font-size:12px;color:var(--text-sub);}
+    #ticker-track{display:flex;gap:44px;white-space:nowrap;padding-left:100%;animation:tickerScroll 90s linear infinite;font-family:var(--font-mono);font-size:12px;color:var(--text-sub);}
     #ticker-track b{color:var(--accent-light);font-weight:600;}
     @keyframes tickerScroll{to{transform:translateX(-100%);}}
     #focus-btn{position:fixed;right:18px;bottom:44px;z-index:121;}
@@ -2638,6 +2638,7 @@
       function buildTicker(){
         const items=[];
         document.querySelectorAll(".ticker-chip").forEach(c=>{ const t=c.textContent.trim().replace(/\s+/g," "); if(t && !t.includes("--")) items.push(t); });
+        document.querySelectorAll(".news-item").forEach(n=>{ const loc=n.querySelector(".news-loc")?.textContent.trim().replace(/^\d+/,"")||""; const title=n.querySelector(".news-title")?.textContent.trim()||""; if(title) items.push(`🌐 ${loc} — ${title}`); });
         if(items.length){ const html=items.concat(items).map(t=>`<span><b>◆</b> ${t}</span>`).join(""); document.getElementById("ticker-track").innerHTML=html; }
       }
       setInterval(buildTicker,4000); setTimeout(buildTicker,2500);
