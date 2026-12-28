@@ -1365,7 +1365,7 @@
         <div class="card-header">
           <div class="card-title-group">
             <span class="drag-handle">⋮⋮ Move</span>
-            <div class="card-title">KIO Live Brief</div>
+            <div class="card-title">KIO Live Brief <span id="kio-unread-badge" style="display:none;background:#fb7185;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;vertical-align:middle;"></span></div>
           </div>
           <div style="display:flex; gap:6px;">
             <button class="action-btn" id="kio-w-refresh" type="button" onclick="loadKioWidget()">Sync</button>
@@ -2246,6 +2246,15 @@
 
       if (!caseErr && Array.isArray(caseRows) && caseRows.length > 0) {
         document.getElementById("kio-w-total").textContent = caseRows.length;
+        const lastSeen = localStorage.getItem("nova_kio_last_seen") || "";
+        const unread = lastSeen ? caseRows.filter(c => (c.created_at || "") > lastSeen).length : 0;
+        const badge = document.getElementById("kio-unread-badge");
+        if (badge) { badge.style.display = unread > 0 ? "inline-block" : "none"; badge.textContent = unread + " NEW"; }
+        if (!lastSeen && caseRows[0]) localStorage.setItem("nova_kio_last_seen", caseRows[0].created_at || "");
+        document.querySelectorAll('a[href*="KIO-Web"]').forEach(a => a.addEventListener("click", () => {
+          if (caseRows[0]) localStorage.setItem("nova_kio_last_seen", caseRows[0].created_at || "");
+          if (badge) badge.style.display = "none";
+        }));
         document.getElementById("kio-w-active").textContent = caseRows.filter(c => c.status === "ACTIVE").length;
         document.getElementById("kio-w-classified").textContent = caseRows.filter(c => c.status === "CLASSIFIED").length;
 
