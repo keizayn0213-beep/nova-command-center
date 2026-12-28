@@ -1224,6 +1224,11 @@
 #operator-profile #op-role{font-size:10px!important;white-space:nowrap}
 #operator-profile button{font-size:13px!important;padding:0 2px}
 </style>
+
+<style>
+#operator-profile{position:static!important;display:none;align-items:center;gap:8px;padding:6px 12px!important;border-radius:999px!important;background:rgba(20,24,48,.55);border:1px solid rgba(165,180,252,.35);backdrop-filter:blur(16px)}
+.layout-controls{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap}
+</style>
 </head>
 <body>
   <div class="ambient-bg">
@@ -2778,7 +2783,7 @@
 <script>
 (function(){
  const sb=window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'nova-command-center-auth'}});
- const gate=document.getElementById('login-gate'),prof=document.getElementById('operator-profile');
+ const gate=document.getElementById('login-gate'),prof=document.getElementById('operator-profile');const lc=document.querySelector('.layout-controls');if(lc&&prof)lc.appendChild(prof);
  function showProfile(user,fresh){
    gate.style.display='none';
    const email0=(user&&user.email)||'';const isKei0=email0.toLowerCase()==='keizayn0213@gmail.com';
