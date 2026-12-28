@@ -2474,15 +2474,30 @@
         document.getElementById("directive-video").src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
       } catch (e) { directiveLoaded = false; }
     }
-    async function directiveUnlocked() {
-      if (sessionStorage.getItem("nova_directive_unlocked") === "1") return true;
-      const input = prompt("Enter passcode");
-      if (!input) return false;
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nova-directive-" + input.trim()));
+    window.__directiveHash = "030dd94055a0bfa1249e6435b3d1431e2f740a833f97688e61161b149aa889cf";
+    let passcodeResolve = null;
+    function directiveUnlocked() {
+      if (sessionStorage.getItem("nova_directive_unlocked") === "1") return Promise.resolve(true);
+      const m = document.getElementById("passcode-modal");
+      m.style.display = "flex";
+      const input = document.getElementById("passcode-input");
+      input.value = "";
+      document.getElementById("passcode-error").style.display = "none";
+      setTimeout(() => input.focus(), 50);
+      input.onkeydown = (e) => { if (e.key === "Enter") submitPasscode(); if (e.key === "Escape") closePasscode(false); };
+      return new Promise(res => { passcodeResolve = res; });
+    }
+    function closePasscode(ok) {
+      document.getElementById("passcode-modal").style.display = "none";
+      if (passcodeResolve) { passcodeResolve(ok); passcodeResolve = null; }
+    }
+    async function submitPasscode() {
+      const input = document.getElementById("passcode-input").value.trim();
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nova-directive-" + input));
       const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-      if (hex === "030dd94055a0bfa1249e6435b3d1431e2f740a833f97688e61161b149aa889cf") { sessionStorage.setItem("nova_directive_unlocked", "1"); return true; }
-      alert("Access denied.");
-      return false;
+      const target = document.querySelector("meta[name=directive-hash]")?.content || window.__directiveHash;
+      if (hex === window.__directiveHash) { sessionStorage.setItem("nova_directive_unlocked", "1"); closePasscode(true); }
+      else { document.getElementById("passcode-error").style.display = "block"; }
     }
     async function toggleDirective() {
       const panel = document.getElementById("directive-panel");
@@ -2523,5 +2538,18 @@
       v.play();
     }
   </script>
+    <div id="passcode-modal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(3,4,10,.62);backdrop-filter:blur(8px);align-items:center;justify-content:center;">
+      <div class="glass" style="border-radius:20px;padding:28px 30px;width:min(340px,88vw);text-align:center;">
+        <div style="letter-spacing:.22em;font-size:11px;color:var(--accent-light);">RESTRICTED</div>
+        <div style="font-size:18px;font-weight:700;margin:10px 0 4px;">Enter Passcode</div>
+        <div style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">Directive access is limited to Master K.</div>
+        <input id="passcode-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="width:100%;text-align:center;font-size:22px;letter-spacing:.5em;padding:12px;border-radius:12px;border:1px solid var(--glass-border);background:rgba(0,0,0,.35);color:var(--text);outline:none;" />
+        <div id="passcode-error" style="display:none;color:#fb7185;font-size:12px;margin-top:10px;">Access denied.</div>
+        <div style="display:flex;gap:10px;margin-top:18px;">
+          <button class="action-btn" type="button" style="flex:1;" onclick="closePasscode(false)">Cancel</button>
+          <button class="action-btn active" type="button" style="flex:1;" onclick="submitPasscode()">Unlock</button>
+        </div>
+      </div>
+    </div>
 </body>
 </html>
