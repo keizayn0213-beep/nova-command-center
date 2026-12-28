@@ -2348,7 +2348,7 @@
       const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
       if (!window.supabase || !listEl) return;
-      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      if(!window.__ccSb) window.__ccSb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'nova-command-center-auth'}}); const sb=window.__ccSb;
 
       const { data: caseRows, error: caseErr } = await sb
         .from("cases")
@@ -2413,7 +2413,7 @@
       loadIRNews();
       loadMarkets();
       loadWeather();
-      loadKioWidget();
+      loadKioWidget(); [3000,8000,15000].forEach(t=>setTimeout(loadKioWidget,t));
     }
 
     /* Init */
