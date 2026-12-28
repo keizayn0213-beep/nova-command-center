@@ -2784,7 +2784,8 @@
    const meta=(user&&user.user_metadata)||{};
    const isKei=email.toLowerCase()==='keizayn0213@gmail.com';
    document.getElementById('op-name').textContent=isKei?'KEITARO SUGIMURA':(meta.display_name||meta.full_name||email.split('@')[0]);
-   document.getElementById('op-role').textContent=(isKei?'OPERATOR':'OPERATOR')+' · ONLINE';
+   document.getElementById('op-role').textContent='OPERATOR · ONLINE';
+   if(user&&user.id)sb.from('operator_clearances').select('clearance_level').eq('user_id',user.id).maybeSingle().then(({data})=>{const t=data&&data.clearance_level?data.clearance_level:1;document.getElementById('op-role').textContent='OPERATOR · TIER '+t+' · ONLINE';});
    
    
  }
@@ -2798,6 +2799,19 @@
  const applyMin=m=>{opBox.querySelectorAll('div,button#op-logout').forEach(el=>el.style.display=m?'none':'');document.getElementById('op-min').textContent=m?'＋':'−';opBox.style.padding=m?'6px 10px':'10px 16px 10px 10px';localStorage.setItem('nova_op_min',m?'1':'0');};
  document.getElementById('op-min').addEventListener('click',()=>applyMin(localStorage.getItem('nova_op_min')!=='1'));
  if(localStorage.getItem('nova_op_min')==='1')setTimeout(()=>applyMin(true),50);
+ // login history to Mission Log
+ try{const d=new Date();const key='nova_mission_log_'+d.toISOString().slice(0,10);const arr=JSON.parse(localStorage.getItem(key)||'[]');const who=(document.getElementById('op-name').textContent||'OPERATOR');const entry=d.toTimeString().slice(0,5)+' Login: '+who;if(arr[arr.length-1]!==entry){arr.push(entry);localStorage.setItem(key,JSON.stringify(arr.slice(-40)));}}catch(e){}
+ // idle timeout 15 min -> sign out to lock screen
+ let idleTimer;const resetIdle=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(async()=>{await sb.auth.signOut();location.reload();},15*60*1000);};
+ ['mousemove','keydown','click','touchstart','scroll'].forEach(ev=>addEventListener(ev,resetIdle,{passive:true}));resetIdle();
+ // draggable profile chip
+ (function(){const box=document.getElementById('operator-profile');box.style.cursor='grab';box.style.touchAction='none';
+  try{const pos=JSON.parse(localStorage.getItem('nova_op_pos')||'null');if(pos){box.style.left=pos.x+'px';box.style.top=pos.y+'px';box.style.right='auto';}}catch(e){}
+  let drag=null;
+  box.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;drag={dx:e.clientX-box.offsetLeft,dy:e.clientY-box.offsetTop};box.setPointerCapture(e.pointerId);box.style.cursor='grabbing';});
+  box.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(innerWidth-box.offsetWidth,e.clientX-drag.dx));const y=Math.max(0,Math.min(innerHeight-box.offsetHeight,e.clientY-drag.dy));box.style.left=x+'px';box.style.top=y+'px';box.style.right='auto';});
+  box.addEventListener('pointerup',()=>{if(!drag)return;drag=null;box.style.cursor='grab';localStorage.setItem('nova_op_pos',JSON.stringify({x:box.offsetLeft,y:box.offsetTop}));});
+ })();
  document.getElementById('op-logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload();});
 })();
 </script>
