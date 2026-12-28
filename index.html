@@ -2571,19 +2571,43 @@
       setTimeout(() => { statusEl.textContent = "Saved"; }, 3500);
     }
 
+    
+    let __priv=null;
+    async function getPrivate(){
+      if(__priv) return __priv;
+      for(let i=0;i<50&&!window.__ccSb;i++) await new Promise(r=>setTimeout(r,200));
+      const sb=window.__ccSb; if(!sb) throw new Error('no client');
+      const {data:{session}}=await sb.auth.getSession();
+      if(!session) throw new Error('not signed in');
+      const {data,error}=await sb.from('cases').select('body').eq('case_code','NOVA-12280455-59e4').single();
+      if(error) throw error;
+      __priv=JSON.parse(data.body); return __priv;
+    }
+    async function decryptDirective(){
+      const priv=await getPrivate();
+      const keyBytes=Uint8Array.from(atob(priv.key),c=>c.charCodeAt(0));
+      const txt=await (await fetch('directive-video.enc.txt',{cache:'no-store'})).text();
+      const [ivB,macB,ctB]=txt.trim().split('.');
+      const iv=Uint8Array.from(atob(ivB),c=>c.charCodeAt(0));
+      const ct=Uint8Array.from(atob(ctB),c=>c.charCodeAt(0));
+      const macKey=await crypto.subtle.importKey('raw',keyBytes,{name:'HMAC',hash:'SHA-256'},false,['verify']);
+      const mac=Uint8Array.from(atob(macB),c=>c.charCodeAt(0));
+      const ok=await crypto.subtle.verify('HMAC',macKey,mac,new Uint8Array([...iv,...ct]));
+      if(!ok) throw new Error('mac mismatch');
+      const aesKey=await crypto.subtle.importKey('raw',keyBytes,{name:'AES-CTR'},false,['decrypt']);
+      const plain=await crypto.subtle.decrypt({name:'AES-CTR',counter:iv,length:128},aesKey,ct);
+      return URL.createObjectURL(new Blob([plain],{type:'video/mp4'}));
+    }
     let directiveLoaded = false;
     async function loadDirective() {
       if (directiveLoaded) return;
       directiveLoaded = true;
       try {
-        const res = await fetch("briefing.json", { cache: "no-store" });
-        const d = await res.json();
+        const d = (await getPrivate()).briefing;
         document.getElementById("directive-date").textContent = d.date || "Stand by";
         const lines = [...(d.objectives || []), ...(d.intelligence || [])];
         document.getElementById("directive-text").innerHTML = lines.map(x => "<div>" + x + "</div>").join("");
-        const b64 = await (await fetch("directive-video.b64.txt", { cache: "no-store" })).text();
-        const bytes = Uint8Array.from(atob(b64.trim()), c => c.charCodeAt(0));
-        document.getElementById("directive-video").src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+        document.getElementById("directive-video").src = await decryptDirective();
       } catch (e) { directiveLoaded = false; }
     }
     window.__directiveHash = "030dd94055a0bfa1249e6435b3d1431e2f740a833f97688e61161b149aa889cf";
@@ -2618,7 +2642,7 @@
       document.getElementById("directive-panel").style.display="none";
       ws.style.display="none"; panel.style.display="block"; btn.textContent="◀ Globe";
       try{
-        const r=await fetch("briefing.json?ts="+Date.now()); const b=await r.json();
+        const b=(await getPrivate()).briefing;
         const yt=b.youtube||{};
         if(yt.id){ document.getElementById("watch-frame").src="https://www.youtube-nocookie.com/embed/"+yt.id+"?rel=0"; document.getElementById("watch-title").textContent=(yt.title||"")+(yt.why?" — "+yt.why:""); }
         else document.getElementById("watch-title").textContent="No video selected today.";
@@ -2646,7 +2670,7 @@
     }
     async function loadSchedule() {
       try {
-        const d = await (await fetch("briefing.json", { cache: "no-store" })).json();
+        const d = (await getPrivate()).briefing;
         document.getElementById("schedule-date").textContent = d.date || "—";
         const items = d.schedule || [];
         document.getElementById("schedule-list").innerHTML = items.length
@@ -2654,9 +2678,9 @@
           : "<div>No events today. The day is yours, Master K.</div>";
         const ack = localStorage.getItem("nova_directive_ack_" + (d.date || ""));
         if (ack) { const b = document.getElementById("ack-btn"); b.textContent = "✓ Acknowledged"; b.classList.add("active"); }
-      } catch (e) {}
+      } catch (e) { throw e; }
     }
-    loadSchedule();
+    (async()=>{for(let i=0;i<60;i++){try{await loadSchedule();return;}catch(e){await new Promise(r=>setTimeout(r,2000));}}})();
     function playDirective() {
       const v = document.getElementById("directive-video");
       if (!v.src) return;
@@ -2782,7 +2806,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
- const sb=window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'nova-command-center-auth'}});
+ const sb=window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'nova-command-center-auth'}});window.__ccSb=sb;
  const gate=document.getElementById('login-gate'),prof=document.getElementById('operator-profile');const lc=document.querySelector('.layout-controls');if(lc&&prof)lc.appendChild(prof);
  function showProfile(user,fresh){
    gate.style.display='none';
