@@ -1293,6 +1293,7 @@
           <video id="directive-video" playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;display:block;"></video>
           <div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
             <button class="action-btn" type="button" onclick="playDirective()">▶ Play Directive</button>
+            <button class="action-btn" type="button" id="ack-btn" onclick="acknowledgeDirective()">✓ Acknowledge</button>
             <span class="badge" id="directive-date">Stand by</span>
           </div>
           <div id="directive-text" style="margin-top:12px;line-height:1.6;color:var(--text-sub);font-size:14px;"></div>
@@ -1330,6 +1331,17 @@
           <button class="btn-add" onclick="addTask()">Add</button>
         </div>
         <ul class="task-list" id="task-list"></ul>
+      </section>
+
+      <section class="widget-card glass" data-widget-id="schedule">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Today's Schedule</div>
+          </div>
+          <span class="badge" id="schedule-date">—</span>
+        </div>
+        <div id="schedule-list" style="line-height:1.7;color:var(--text-sub);font-size:14px;">Loading…</div>
       </section>
 
       <section class="widget-card glass" data-widget-id="scratchpad">
@@ -1395,7 +1407,8 @@
           "quick-access": 220,
           "tasks": 230,
           "scratchpad": 190,
-          "kio-widget": 300
+          "kio-widget": 300,
+          "schedule": 200
         };
         const layout = {};
         Object.entries(hMap).forEach(([id, h]) => {
@@ -1414,7 +1427,8 @@
         "quick-access": { x: rightX, y: 0,   w: rightW, z: 2 },
         "tasks":        { x: rightX, y: 214, w: rightW, z: 3 },
         "scratchpad":   { x: rightX, y: 458, w: rightW, z: 4 },
-        "kio-widget":   { x: rightX, y: 658, w: rightW, z: 5 }
+        "kio-widget":   { x: rightX, y: 658, w: rightW, z: 5 },
+        "schedule":     { x: rightX, y: 972, w: rightW, z: 6 }
       };
     }
 
@@ -2422,6 +2436,26 @@
       if (show) { loadDirective().then(() => playDirective()); }
       else { document.getElementById("directive-video").pause(); }
     }
+    function acknowledgeDirective() {
+      const date = document.getElementById("directive-date").textContent;
+      localStorage.setItem("nova_directive_ack_" + date, new Date().toISOString());
+      const btn = document.getElementById("ack-btn");
+      btn.textContent = "✓ Acknowledged";
+      btn.classList.add("active");
+    }
+    async function loadSchedule() {
+      try {
+        const d = await (await fetch("briefing.json", { cache: "no-store" })).json();
+        document.getElementById("schedule-date").textContent = d.date || "—";
+        const items = d.schedule || [];
+        document.getElementById("schedule-list").innerHTML = items.length
+          ? items.map(x => "<div><span style=\"color:var(--accent-light);font-family:var(--font-mono);font-size:12px;\">" + (x.time || "All day") + "</span>　" + x.title + "</div>").join("")
+          : "<div>No events today. The day is yours, Master K.</div>";
+        const ack = localStorage.getItem("nova_directive_ack_" + (d.date || ""));
+        if (ack) { const b = document.getElementById("ack-btn"); b.textContent = "✓ Acknowledged"; b.classList.add("active"); }
+      } catch (e) {}
+    }
+    loadSchedule();
     function playDirective() {
       const v = document.getElementById("directive-video");
       if (!v.src) return;
