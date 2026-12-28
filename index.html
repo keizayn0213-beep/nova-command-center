@@ -170,6 +170,23 @@
     }
 
     .nova-logo-svg { width: 20px; height: 20px; }
+    /* Boot sequence + animated logo */
+    #boot-overlay{position:fixed;inset:0;z-index:300;background:#03040a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .7s ease;font-family:var(--font-display);}
+    #boot-overlay.done{opacity:0;pointer-events:none;}
+    #boot-lines{font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.14em;color:#a5b4fc;min-height:96px;text-align:left;width:min(420px,86vw);}
+    #boot-bar-wrap{width:min(420px,86vw);height:3px;background:rgba(129,140,248,.18);border-radius:99px;overflow:hidden;}
+    #boot-bar{height:100%;width:0;background:linear-gradient(90deg,#6366f1,#a5b4fc);transition:width .25s ease;}
+    .boot-logo{font-size:26px;letter-spacing:.34em;font-weight:700;color:#eef2ff;}
+    .boot-logo span{color:#a5b4fc;font-weight:500;}
+    .nova-logo-wrap{position:relative;overflow:hidden;}
+    .nova-logo-wrap::after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(165,180,252,.55) 82%,transparent 94%);animation:logoSweep 4.5s linear infinite;}
+    @keyframes logoSweep{to{transform:rotate(360deg);}}
+    .nova-logo-svg{position:relative;z-index:1;animation:logoPulse 3.2s ease-in-out infinite;}
+    @keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 2px rgba(129,140,248,.5));}50%{filter:drop-shadow(0 0 7px rgba(165,180,252,.95));}}
+    .brand h1{background:linear-gradient(100deg,#eef2ff 30%,#a5b4fc 48%,#eef2ff 62%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:logoShine 6s ease-in-out infinite;}
+    .brand h1 span{color:transparent;}
+    @keyframes logoShine{0%,100%{background-position:110% 0;}50%{background-position:-10% 0;}}
+
 
     .brand h1 {
       font-family: var(--font-display);
@@ -1168,6 +1185,22 @@
     <div class="orb orb-3"></div>
   </div>
 
+
+  <div id="boot-overlay">
+    <div class="boot-logo">NOVA <span>COMMAND CENTER</span></div>
+    <div id="boot-lines"></div>
+    <div id="boot-bar-wrap"><div id="boot-bar"></div></div>
+  </div>
+  <script>
+    (function(){
+      const lines=["AUTHENTICATING OPERATOR… OK","ESTABLISHING SECURE UPLINK… OK","LOADING GLOBAL INTELLIGENCE… OK","SYNCING KIO ARCHIVE… OK","ALL SYSTEMS NOMINAL. WELCOME, MASTER K."];
+      const box=document.getElementById("boot-lines"),bar=document.getElementById("boot-bar"),ov=document.getElementById("boot-overlay");
+      let i=0;
+      const step=()=>{ if(i<lines.length){ const d=document.createElement("div"); d.textContent="> "+lines[i]; box.appendChild(d); bar.style.width=((i+1)/lines.length*100)+"%"; i++; setTimeout(step,260); } else setTimeout(()=>{ov.classList.add("done"); setTimeout(()=>ov.remove(),800);},420); };
+      setTimeout(step,180);
+      ov.addEventListener("click",()=>{ov.classList.add("done"); setTimeout(()=>ov.remove(),300);});
+    })();
+  </script>
   <div class="container">
     <header class="glass">
       <div class="brand">
