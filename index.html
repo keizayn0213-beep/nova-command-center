@@ -1192,6 +1192,18 @@
     #focus-time{font-family:var(--font-mono);font-size:40px;font-weight:700;letter-spacing:.06em;}
     #particle-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;}
     body{padding-bottom:34px;}
+
+    html[data-theme="deepsea"]{--bg:#020a12;--accent:#0284c7;--accent-light:#7dd3fc;--japan-accent:#7dd3fc;--glass-border-accent:rgba(56,189,248,.45);}
+    html[data-theme="mono"]{--bg:#050505;--accent:#737373;--accent-light:#d4d4d4;--japan-accent:#d4d4d4;--glass-border-accent:rgba(212,212,212,.4);}
+    #agent-status{position:fixed;left:18px;bottom:44px;z-index:121;border-radius:16px;padding:12px 16px;font-family:var(--font-mono);font-size:11px;line-height:1.7;}
+    #agent-status b{color:var(--accent-light);letter-spacing:.18em;}
+    .gauge{width:150px;height:5px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px;}
+    .gauge i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-light));border-radius:99px;}
+    #ops-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:44px;z-index:121;display:flex;gap:8px;}
+    #log-panel,#kio-search-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:122;width:min(440px,92vw);border-radius:18px;padding:18px;display:none;max-height:55vh;overflow:auto;}
+    #log-list{font-family:var(--font-mono);font-size:12px;line-height:1.9;color:var(--text-sub);}
+    #kio-search-input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--glass-border);background:rgba(0,0,0,.35);color:var(--text);outline:none;}
+    .kio-hit{padding:10px 0;border-bottom:1px solid var(--glass-border);font-size:13px;}
 </style>
 </head>
 <body>
@@ -2660,6 +2672,51 @@
       if(focusTimer){ clearInterval(focusTimer); focusTimer=null; btn.textContent="Resume"; return; }
       btn.textContent="Pause"; document.getElementById("focus-msg").textContent="Protocol running. Stay sharp, Master K.";
       focusTimer=setInterval(()=>{ focusLeft--; fmtFocus(); if(focusLeft<=0){ clearInterval(focusTimer); focusTimer=null; btn.textContent="Start"; focusLeft=focusTotal; document.getElementById("focus-msg").textContent="Focus complete. Well done, Master K."; try{ const a=new AudioContext(),o=a.createOscillator(),g=a.createGain(); o.frequency.value=880; g.gain.value=.06; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+.6);}catch(e){} fmtFocus(); } },1000);
+    }
+  </script>
+
+  <div id="agent-status" class="glass">
+    <b>AGENT K — ACTIVE</b><br>
+    FOCUS <span class="gauge"><i id="g-focus" style="width:78%"></i></span><br>
+    ENERGY <span class="gauge"><i id="g-energy" style="width:64%"></i></span>
+  </div>
+  <div id="ops-bar">
+    <button class="action-btn" type="button" onclick="cycleTheme()">◐ Theme</button>
+    <button class="action-btn" type="button" id="tour-btn" onclick="toggleTour()">◎ Tour</button>
+    <button class="action-btn" type="button" onclick="togglePanel('log-panel')">▤ Log</button>
+    <button class="action-btn" type="button" onclick="togglePanel('kio-search-panel')">⌕ KIO</button>
+  </div>
+  <div id="log-panel" class="glass">
+    <div style="letter-spacing:.22em;font-size:11px;color:var(--accent-light);margin-bottom:10px;">MISSION LOG</div>
+    <div id="log-list"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;"><input id="log-input" placeholder="Add entry…" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--glass-border);background:rgba(0,0,0,.35);color:var(--text);outline:none;" onkeydown="if(event.key==='Enter')addLog()"><button class="action-btn active" type="button" onclick="addLog()">Add</button></div>
+  </div>
+  <div id="kio-search-panel" class="glass">
+    <div style="letter-spacing:.22em;font-size:11px;color:var(--accent-light);margin-bottom:10px;">KIO SEARCH</div>
+    <input id="kio-search-input" placeholder="Search cases…" oninput="kioSearch(this.value)">
+    <div id="kio-results"></div>
+  </div>
+  <script>
+    (function(){ const t=localStorage.getItem("nova_theme"); if(t) document.documentElement.dataset.theme=t;
+      const h=new Date().getHours(); document.getElementById("g-energy").style.width=(h<6?35:h<12?82:h<18?68:52)+"%";
+      renderLog(); logEvent("Command Center accessed");
+    })();
+    function cycleTheme(){ const order=["","deepsea","mono"]; const cur=document.documentElement.dataset.theme||""; const next=order[(order.indexOf(cur)+1)%order.length]; document.documentElement.dataset.theme=next; localStorage.setItem("nova_theme",next); logEvent("Theme: "+(next||"indigo")); }
+    function togglePanel(id){ ["log-panel","kio-search-panel"].forEach(x=>{ const el=document.getElementById(x); el.style.display=(x===id&&el.style.display!=="block")?"block":"none"; }); }
+    function logEvent(text){ const key="nova_mission_log_"+new Date().toISOString().slice(0,10); const arr=JSON.parse(localStorage.getItem(key)||"[]"); const time=new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); if(arr.length&&arr[arr.length-1].text===text) return; arr.push({time,text}); localStorage.setItem(key,JSON.stringify(arr.slice(-40))); renderLog(); }
+    function renderLog(){ const key="nova_mission_log_"+new Date().toISOString().slice(0,10); const arr=JSON.parse(localStorage.getItem(key)||"[]"); const el=document.getElementById("log-list"); if(el) el.innerHTML=arr.length?arr.map(e=>`<div>${e.time} — ${e.text}</div>`).join(""):"<div>No entries yet.</div>"; }
+    function addLog(){ const i=document.getElementById("log-input"); if(i.value.trim()){ logEvent(i.value.trim()); i.value=""; } }
+    let tourTimer=null,tourIdx=0;
+    function toggleTour(){ const btn=document.getElementById("tour-btn");
+      if(tourTimer){ clearInterval(tourTimer); tourTimer=null; btn.textContent="◎ Tour"; return; }
+      btn.textContent="■ Stop"; logEvent("Globe tour started");
+      const step=()=>{ const items=document.querySelectorAll(".news-item"); if(!items.length) return; const el=items[tourIdx%items.length]; el.scrollIntoView({block:"nearest",behavior:"smooth"}); el.dispatchEvent(new MouseEvent("mouseenter")); tourIdx++; };
+      step(); tourTimer=setInterval(step,4200);
+    }
+    function kioSearch(q){ q=q.trim().toLowerCase(); const box=document.getElementById("kio-results"); if(!q){box.innerHTML="";return;}
+      const hits=[]; document.querySelectorAll("#kio-list > *, .kio-case, [class*=kio] a").forEach(el=>{ const t=el.textContent.trim().replace(/\s+/g," "); if(t.toLowerCase().includes(q)&&t.length<220) hits.push(t); });
+      const uniq=[...new Set(hits)].slice(0,8);
+      box.innerHTML=uniq.length?uniq.map(t=>`<div class="kio-hit">${t}</div>`).join(""):'<div class="kio-hit">No matches in loaded cases. <a href="https://keizayn0213-beep.github.io/KIO-Web/" target="_blank" style="color:var(--accent-light)">Open KIO ↗</a></div>';
     }
   </script>
 </body>
