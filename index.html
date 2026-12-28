@@ -2474,8 +2474,19 @@
         document.getElementById("directive-video").src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
       } catch (e) { directiveLoaded = false; }
     }
-    function toggleDirective() {
+    async function directiveUnlocked() {
+      if (sessionStorage.getItem("nova_directive_unlocked") === "1") return true;
+      const input = prompt("Enter passcode");
+      if (!input) return false;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nova-directive-" + input.trim()));
+      const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+      if (hex === "030dd94055a0bfa1249e6435b3d1431e2f740a833f97688e61161b149aa889cf") { sessionStorage.setItem("nova_directive_unlocked", "1"); return true; }
+      alert("Access denied.");
+      return false;
+    }
+    async function toggleDirective() {
       const panel = document.getElementById("directive-panel");
+      if (panel.style.display === "none" && !(await directiveUnlocked())) return;
       const globe = document.getElementById("ir-workspace");
       const btn = document.getElementById("directive-btn");
       const show = panel.style.display === "none";
