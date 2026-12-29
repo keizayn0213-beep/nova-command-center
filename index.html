@@ -2949,7 +2949,7 @@ svg{flex:none}
 
 <script>
 (function(){
- const sb=window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'nova-command-center-auth'}});window.__ccSb=sb;
+ const sb=window.__ccSb||window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'nova-command-center-auth'}});window.__ccSb=sb;
  const gate=document.getElementById('login-gate'),prof=document.getElementById('operator-profile');const lc=document.querySelector('.layout-controls');if(lc&&prof)lc.appendChild(prof);
  function showProfile(user,fresh){
    gate.style.display='none';
