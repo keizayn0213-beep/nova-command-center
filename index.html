@@ -1229,6 +1229,33 @@
 #operator-profile{position:static!important;display:none;align-items:center;gap:8px;padding:6px 12px!important;border-radius:999px!important;background:rgba(20,24,48,.55);border:1px solid rgba(165,180,252,.35);backdrop-filter:blur(16px)}
 .layout-controls{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
+<style>/* design-system-2026-12-29: Fluent/Carbon-style tokens — 4/8 spacing, type scale, radius scale. CSS only. */
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+--r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+--fs-label:11px;--fs-small:12px;--fs-body:13px;--fs-title:14px;
+--border-1:rgba(255,255,255,.08);--border-2:rgba(255,255,255,.16);
+--shadow-card:0 16px 40px -16px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.14);
+--shadow-pop:0 24px 56px -16px rgba(0,0,0,.84),inset 0 1px 0 rgba(255,255,255,.16)}
+body{font-size:var(--fs-body);line-height:1.5}
+.widget-card{border-radius:var(--r-lg);padding:var(--sp-5);gap:var(--sp-3);border:1px solid var(--border-1);box-shadow:var(--shadow-card)}
+.card-header{min-height:32px;display:flex;align-items:center;gap:var(--sp-2)}
+.card-title{font-size:var(--fs-small);letter-spacing:.14em;line-height:1.33}
+.action-btn,.region-btn,.mode-btn{min-height:32px;padding:0 var(--sp-3);font-size:var(--fs-small);letter-spacing:.02em;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:var(--sp-1)}
+.app-tile{padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);font-size:var(--fs-body);min-height:40px}
+.quick-grid{gap:var(--sp-2)}
+.badge,.ticker-chip,.solar-badge,.watch-badge{border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-2);font-size:var(--fs-label);letter-spacing:.08em}
+.search-form{border-radius:var(--r-pill);border:1px solid var(--border-1)}
+.search-form input{font-size:var(--fs-body)}
+.search-btn{min-height:32px;padding:0 var(--sp-4);border-radius:var(--r-pill);font-size:var(--fs-small)}
+input,textarea,select{border-radius:var(--r-md);border:1px solid var(--border-1);font-size:var(--fs-body);line-height:1.5}
+input:focus,textarea:focus,select:focus{outline:none;border-color:rgba(129,140,248,.55);box-shadow:0 0 0 3px rgba(99,102,241,.16)}
+.jst-time,.clock,.kio-w-stat-val,.tminus-val,.val{font-variant-numeric:tabular-nums}
+.jst-label,.kio-w-stat-label,.tminus-label{font-size:var(--fs-label);letter-spacing:.14em;text-transform:uppercase}
+.kio-w-stat{border-radius:var(--r-md);padding:var(--sp-3);border:1px solid var(--border-1)}
+.kio-w-item{border-radius:var(--r-md);padding:var(--sp-3)}
+.task-item{border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
+.glass{border:1px solid var(--border-1)}
+</style>
 <style>/* responsive-2026-12-29: phone/tablet layout only, no function changes */
 @media (max-width:1024px){
   body{padding:14px 14px 72px}
