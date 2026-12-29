@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
   <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
-  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
-  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <title>Nova Command Center</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2305050a'/%3E%3Cpath d='M16 74 L33 25 L57 42 L82 16 L69 76 L58 76 L67 38 L52 52 L61 63 L55 71 L43 57 L28 74 Z M10 61 L23 61 L20 69 L8 69 Z' fill='%235852b5'/%3E%3C/svg%3E" />
-  <script src="https://unpkg.com/globe.gl"></script>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   
 <style>@keyframes holoReveal{0%{opacity:0;transform:scale(.82) translateY(26px);filter:blur(10px) brightness(2)}55%{opacity:1;filter:blur(0) brightness(1.35)}100%{opacity:1;transform:scale(1) translateY(0);filter:none}}
 @keyframes scanSweep{0%{top:-12%}100%{top:112%}}
@@ -1381,8 +1382,8 @@ svg{flex:none}
       const lines=["AUTHENTICATING OPERATOR… OK","ESTABLISHING SECURE UPLINK… OK","LOADING GLOBAL INTELLIGENCE… OK","SYNCING KIO ARCHIVE… OK","ALL SYSTEMS NOMINAL. WELCOME, MASTER K."];
       const box=document.getElementById("boot-lines"),bar=document.getElementById("boot-bar"),ov=document.getElementById("boot-overlay");
       let i=0;
-      const step=()=>{ if(i<lines.length){ const d=document.createElement("div"); d.textContent="> "+lines[i]; box.appendChild(d); bar.style.width=((i+1)/lines.length*100)+"%"; i++; setTimeout(step,260); } else setTimeout(()=>{ov.classList.add("done"); setTimeout(()=>ov.remove(),800);},420); };
-      setTimeout(step,180);
+      const step=()=>{ if(i<lines.length){ const d=document.createElement("div"); d.textContent="> "+lines[i]; box.appendChild(d); bar.style.width=((i+1)/lines.length*100)+"%"; i++; setTimeout(step,150); } else setTimeout(()=>{ov.classList.add("done"); setTimeout(()=>ov.remove(),800);},250); };
+      setTimeout(step,60); setTimeout(()=>{ov.classList.add("done"); setTimeout(()=>ov.remove(),300);},1800);
       ov.addEventListener("click",()=>{ov.classList.add("done"); setTimeout(()=>ov.remove(),300);});
     })();
   </script>
@@ -2180,7 +2181,16 @@ svg{flex:none}
 
     function initGlobe() {
       const globeContainer = document.getElementById("globe-container");
-      if (!window.Globe || !globeContainer) return;
+      if (!globeContainer) return;
+      if (!window.Globe) { // lazy-load globe.gl async; never block boot/login on it
+        if (!window.__globeLoading) { window.__globeLoading = true;
+          const s = document.createElement("script");
+          s.src = "https://unpkg.com/globe.gl"; s.async = true;
+          s.onload = () => initGlobe();
+          document.head.appendChild(s);
+        }
+        return;
+      }
 
       world = Globe()(globeContainer)
         .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-night.jpg")
@@ -2936,7 +2946,7 @@ svg{flex:none}
  <div><div id="op-name" style="color:#eef2ff;font-size:14px;letter-spacing:.08em;">ケイタロウ杉村</div><div id="op-role" style="color:#94a3b8;font-size:11px;letter-spacing:.14em;">OPERATOR · ONLINE</div></div>
  <button id="op-min" title="Minimize" style="background:none;border:0;color:#a5b4fc;cursor:pointer;font-size:15px;">−</button><button id="op-logout" title="Sign out" style="background:none;border:0;color:#a5b4fc;cursor:pointer;font-size:16px;">⏻</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 (function(){
  const sb=window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'nova-command-center-auth'}});window.__ccSb=sb;
@@ -2987,15 +2997,19 @@ svg{flex:none}
 
 <!-- motion-libs-2026-12-29: Anime.js 3.2.2 + Ola 1.2.2 (Kei's list). Progressive enhancement only:
      if CDN fails or reduced-motion is set, site behaves exactly as before. -->
-<script defer src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/ola@1.2.2/ola.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/ola@1.2.2/ola.min.js"></script>
 <script>
 (function(){
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) return;
   function ready(fn){
-    if (document.readyState === 'complete') fn();
-    else window.addEventListener('load', fn, {once:true});
+    // Never wait for window load (fonts/globe/images); poll briefly for async libs.
+    var tries = 0;
+    (function check(){
+      if (window.anime || window.Ola || tries++ > 25) fn();
+      else setTimeout(check, 100);
+    })();
   }
   // Smooth numeric transitions via Ola (fallback: Anime.js tween). Observes text
   // changes made by existing update code; never fights it (guard flag while writing).
