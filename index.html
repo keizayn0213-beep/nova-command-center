@@ -1268,6 +1268,30 @@
   .brand .date-weather{display:none}
 }
 </style>
+
+<style>/* mobile-overlap-fix-2026-12-29: stacked widgets contain content; coarse-pointer query covers phones reporting a wide viewport (desktop-site mode ~980px) */
+@media (max-width:820px), (pointer:coarse) and (max-width:1100px){
+  body{padding:10px 10px 110px!important}
+  .workspace-canvas{display:flex!important;flex-direction:column!important;gap:14px!important;min-height:0!important;height:auto!important}
+  .widget-card{position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;left:auto!important;top:auto!important;flex:0 0 auto!important;overflow:visible}
+  .resize-handle,.drag-handle{display:none!important}
+  .card-header{flex-wrap:wrap!important}
+  .region-tabs{display:flex;flex-wrap:wrap;gap:6px}
+  .ir-workspace{display:grid!important;grid-template-columns:1fr!important;min-height:0!important;gap:12px}
+  .globe-box{min-height:0!important;height:280px!important}
+  #globe-container{height:100%!important}
+  .ir-feed{max-height:none!important;overflow:visible!important;width:100%}
+  .quick-grid{grid-template-columns:repeat(2,1fr)!important}
+  .kio-w-stats{grid-template-columns:repeat(3,1fr)!important}
+  #ops-bar{bottom:40px!important;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+  #agent-status{display:none!important}
+  #focus-btn{bottom:88px!important;right:10px!important}
+}
+@media (max-width:430px){
+  .globe-box{height:260px!important}
+  .kio-w-stats{grid-template-columns:repeat(3,1fr)!important}
+}
+</style>
 </head>
 <body>
   <div class="ambient-bg">
