@@ -1369,6 +1369,34 @@ svg{flex:none}
   .kio-w-stats{grid-template-columns:repeat(3,1fr)!important}
 }
 </style>
+<style>/* mobile-overflow-fix-2027-01-02: phone only; PC layout unchanged.
+   Screenshot showed page zoomed/panned sideways with keyboard open:
+   search autofocus + sub-16px input triggers Chrome focus zoom, and
+   header/ticker/region rows did not wrap under coarse-pointer widths. */
+@media (max-width:820px), (pointer:coarse) and (max-width:1100px){
+  html,body{overflow-x:clip!important;max-width:100%!important}
+  body{padding:10px 10px 110px!important}
+  .container{width:100%!important;max-width:100%!important;min-width:0!important}
+  header{flex-wrap:wrap!important;padding:10px 12px!important;gap:8px!important;max-width:100%}
+  .brand{flex:1 1 auto!important;min-width:0!important;white-space:normal!important}
+  .brand h1{font-size:.82rem!important}
+  .search-form{flex:1 1 100%!important;order:3;max-width:100%!important;min-width:0!important}
+  .search-form input{min-width:0!important;width:100%!important;font-size:16px!important}
+  input,textarea,select{font-size:16px!important}
+  .header-right{flex:1 1 100%!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:6px!important;min-width:0!important}
+  .clocks-wrap{flex-wrap:wrap!important;min-width:0!important}
+  .ticker-bar{flex-wrap:wrap!important;padding:8px 12px!important;gap:8px!important;max-width:100%}
+  .ticker-items{flex-wrap:wrap!important;gap:8px 14px!important;min-width:0!important}
+  .ticker-chip{font-size:.72rem!important;white-space:nowrap}
+  .tminus-box{flex-wrap:wrap}
+  .layout-controls{flex-wrap:wrap!important}
+  .card-header{flex-wrap:wrap!important;min-width:0!important}
+  .region-tabs{display:flex!important;flex-wrap:wrap!important;gap:6px!important;max-width:100%}
+  .region-btn{white-space:nowrap}
+  .widget-card{max-width:100%!important;min-width:0!important;overflow:hidden}
+  img,video,canvas{max-width:100%!important}
+}
+</style>
 </head>
 <body>
   <div class="ambient-bg">
@@ -1406,7 +1434,7 @@ svg{flex:none}
 
       <form class="search-form" action="https://www.google.com/search" method="GET" target="_blank">
         <span class="search-icon">⌕</span>
-        <input type="text" id="global-search" name="q" placeholder="Search Google..." autocomplete="off" autofocus />
+        <input type="text" id="global-search" name="q" placeholder="Search Google..." autocomplete="off" />
         <button type="submit" class="search-btn">Search</button>
       </form>
 
