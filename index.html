@@ -1580,6 +1580,17 @@ svg{flex:none}
         <div id="schedule-list" style="line-height:1.7;color:var(--text-sub);font-size:14px;">Loading…</div>
       </section>
 
+      <section class="widget-card glass" data-widget-id="health">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="drag-handle">⋮⋮ Move</span>
+            <div class="card-title">Health</div>
+          </div>
+          <span class="badge" id="health-date">—</span>
+        </div>
+        <div id="health-list" style="line-height:1.7;color:var(--text-sub);font-size:14px;">Loading…</div>
+      </section>
+
       <section class="widget-card glass" data-widget-id="scratchpad">
         <div class="card-header">
           <div class="card-title-group">
@@ -1644,7 +1655,8 @@ svg{flex:none}
           "tasks": 230,
           "scratchpad": 190,
           "kio-widget": 300,
-          "schedule": 200
+          "schedule": 200,
+          "health": 200
         };
         const layout = {};
         Object.entries(hMap).forEach(([id, h]) => {
@@ -1664,7 +1676,8 @@ svg{flex:none}
         "tasks":        { x: rightX, y: 214, w: rightW, z: 3 },
         "scratchpad":   { x: rightX, y: 458, w: rightW, z: 4 },
         "kio-widget":   { x: rightX, y: 658, w: rightW, z: 5 },
-        "schedule":     { x: rightX, y: 972, w: rightW, z: 6 }
+        "schedule":     { x: rightX, y: 972, w: rightW, z: 6 },
+        "health":       { x: rightX, y: 1186, w: rightW, z: 7 }
       };
     }
 
@@ -2819,6 +2832,13 @@ svg{flex:none}
         document.getElementById("schedule-list").innerHTML = items.length
           ? items.map(x => "<div><span style=\"color:var(--accent-light);font-family:var(--font-mono);font-size:12px;\">" + (x.time || "All day") + "</span>　" + x.title + "</div>").join("")
           : "<div>No events today. The day is yours, Master K.</div>";
+        const h = d.health || {};
+        document.getElementById("health-date").textContent = h.date || "—";
+        const esc = v => String(v ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+        document.getElementById("health-list").innerHTML =
+          "<div>Sleep　" + esc(h.sleep) + (h.sleep_note ? " <span style=\"font-size:12px;\">(" + esc(h.sleep_note) + ")</span>" : "") + "</div>" +
+          "<div>Heart rate　" + esc(h.heart_rate) + "</div>" +
+          "<div>Steps　" + esc(h.steps) + " <span style=\"font-size:12px;\">参考値</span></div>";
         const ack = localStorage.getItem("nova_directive_ack_" + (d.date || ""));
         if (ack) { const b = document.getElementById("ack-btn"); b.textContent = "✓ Acknowledged"; b.classList.add("active"); }
       } catch (e) { document.getElementById('schedule-list').textContent='Private briefing error: '+(e.message||e); throw e; }
